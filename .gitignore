@@ -1,0 +1,22 @@
+# 개인 데이터 · 모델 (앱 실행 시 자동 생성 / 재다운로드)
+rag_desktop_app/data/
+*.db
+*.sqlite3
+
+# 빌드 결과물 (build_app.command 로 재생성)
+rag_desktop_app/build/
+rag_desktop_app/dist/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-cache-files-*/
+.venv/
+venv/
+
+# macOS · 기타
+.DS_Store
+.probe
+*.tmp
+.venv_build/

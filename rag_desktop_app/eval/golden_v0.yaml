@@ -1,0 +1,113 @@
+# Sealed Eval — Golden Set v0
+# PLAN_10 §1 형식.
+#
+# 사용법:
+#   1. 본 파일을 본인 자료에 맞춰 편집한다.
+#   2. expected_doc_ids 는 documents 테이블의 실제 id (선택 — 비우면 검색 검증 생략).
+#   3. expected_answer_any 는 답변에 포함되어야 할 키워드/문장 단편 리스트.
+#      하나라도 포함되면 정답 처리. 한국어/영어 동의어를 한 리스트에 묶는다.
+#   4. python -m eval.cli --update-baseline  으로 첫 baseline 저장.
+#
+# 본 v0 는 형식 시드 10개. 본인 자료 인입 후 30개로 확장 권장.
+
+version: 1
+created: "2026-05-20"
+items:
+  - id: q001
+    question: "광합성의 명반응은 어디에서 일어나는가?"
+    expected_answer_any:
+      - "틸라코이드"
+      - "thylakoid"
+      - "엽록체 틸라코이드 막"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [biology, basic]
+
+  - id: q002
+    question: "DNA 복제는 어느 시기에 일어나는가?"
+    expected_answer_any:
+      - "S기"
+      - "S phase"
+      - "합성기"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [biology, basic]
+
+  - id: q003
+    question: "혈장 삼투압을 조절하는 호르몬은?"
+    expected_answer_any:
+      - "ADH"
+      - "항이뇨호르몬"
+      - "바소프레신"
+      - "vasopressin"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [physiology]
+
+  - id: q004
+    question: "인슐린은 어디서 분비되는가?"
+    expected_answer_any:
+      - "베타세포"
+      - "랑게르한스섬"
+      - "췌장"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [physiology]
+
+  - id: q005
+    question: "아세틸콜린의 주된 분해 효소는?"
+    expected_answer_any:
+      - "아세틸콜린에스터라제"
+      - "AChE"
+      - "acetylcholinesterase"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [pharmacology]
+
+  - id: q006
+    question: "심장의 페이스메이커는?"
+    expected_answer_any:
+      - "동방결절"
+      - "SA node"
+      - "sinoatrial"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [physiology]
+
+  - id: q007
+    question: "체내에서 가장 풍부한 항체 클래스는?"
+    expected_answer_any:
+      - "IgG"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [immunology]
+
+  - id: q008
+    question: "베타 차단제의 대표적 부작용은?"
+    expected_answer_any:
+      - "서맥"
+      - "기관지 수축"
+      - "저혈압"
+      - "피로"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [pharmacology]
+
+  - id: q009
+    question: "와파린의 작용 기전은?"
+    expected_answer_any:
+      - "비타민 K"
+      - "vitamin K"
+      - "epoxide reductase"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [pharmacology]
+
+  - id: q010
+    question: "위산의 주요 성분은?"
+    expected_answer_any:
+      - "염산"
+      - "HCl"
+    expected_doc_ids: []
+    max_latency_ms: 30000
+    tags: [biochemistry]

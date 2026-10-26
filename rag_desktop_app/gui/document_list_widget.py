@@ -1,0 +1,329 @@
+from PySide6.QtWidgets import (
+    QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem,
+    QLabel, QPushButton, QMessageBox, QMenu, QDialog,
+    QScrollArea, QFrame, QFileDialog
+)
+from PySide6.QtCore import Signal, Qt
+from PySide6.QtGui import QColor
+from services.document_service import get_all_documents
+import subprocess
+import shutil
+import os
+
+# 상태 → (한국어 레이블, 색상, 배경색)
+STATUS_INFO = {
+    "READY":      ("● 인덱싱 완료", "#4ade80", "#0a1f12"),
+    "PROCESSING": ("● 처리 중",     "#facc15", "#1a1500"),
+    "FAILED":     ("● 실패",        "#f87171", "#1a0808"),
+    "UPLOADED":   ("● 대기 중",     "#8b92a5", "#1a1c22"),
+}
+
+FILE_TYPE_STYLE = (
+    "background: #1e2340; color: #7c6af7; font-size: 9px; font-weight: bold;"
+    "border-radius: 7px; border: 1px solid #2d3260;"
+)
+
+
+class DocumentRow(QWidget):
+    """문서 목록 한 행 — 파일 타입 배지, 이름, 상태, 청크 수, 카테고리"""
+
+    delete_requested = Signal(int, str)        # doc_id, filename
+    assign_cat_requested = Signal(int, str)    # doc_id, filename
+    open_original_requested = Signal(int, str) # doc_id, filename
+    export_requested = Signal(int, str)        # doc_id, filename
+
+    def __init__(self, doc, cats: list, parent=None):
+        super().__init__(parent)
+        self._doc_id = doc.id
+        self._filename = doc.filename
+        self._stored_path = getattr(doc, "stored_path", None)
+        self.setFixedHeight(58)
+        self.setStyleSheet(
+            "QWidget { background: #1a1c22; border-radius: 10px; }"
+            "QWidget:hover { background: #21242e; }"
+        )
+
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(14, 0, 10, 0)
+        layout.setSpacing(12)
+
+        # 파일 타입 배지
+        ext = doc.filename.rsplit(".", 1)[-1].upper() if "." in doc.filename else "???"
+        type_badge = QLabel(ext[:4])
+        type_badge.setFixedSize(38, 30)
+        type_badge.setAlignment(Qt.AlignCenter)
+        type_badge.setStyleSheet(FILE_TYPE_STYLE)
+        layout.addWidget(type_badge)
+
+        # 중앙: 파일명 + 카테고리
+        center = QVBoxLayout()
+        center.setSpacing(2)
+
+        name = doc.filename if len(doc.filename) <= 38 else doc.filename[:36] + "…"
+        name_lbl = QLabel(name)
+        name_lbl.setStyleSheet(
+            "color: #e8eaf0; font-size: 13px; font-weight: bold; background: transparent;"
+        )
+        center.addWidget(name_lbl)
+
+        if cats:
+            cat_row = QHBoxLayout()
+            cat_row.setSpacing(4)
+            cat_row.setContentsMargins(0, 0, 0, 0)
+            for cat in cats[:3]:
+                chip = QLabel(cat.name)
+                chip.setStyleSheet(
+                    f"color: {cat.color}; background: transparent;"
+                    "font-size: 10px; border-radius: 3px;"
+                )
+                cat_row.addWidget(chip)
+            cat_row.addStretch()
+            cat_widget = QWidget()
+            cat_widget.setStyleSheet("background: transparent;")
+            cat_widget.setLayout(cat_row)
+            center.addWidget(cat_widget)
+
+        layout.addLayout(center, stretch=1)
+
+        # 청크 수
+        chunk_lbl = QLabel(f"{doc.chunk_count} 청크")
+        chunk_lbl.setStyleSheet("color: #4b5263; font-size: 11px; background: transparent;")
+        layout.addWidget(chunk_lbl)
+
+        # 상태 배지
+        label, color, bg = STATUS_INFO.get(doc.status, ("● 알 수 없음", "#4b5263", "#1a1c22"))
+        status_lbl = QLabel(label)
+        status_lbl.setStyleSheet(
+            f"color: {color}; background: {bg}; border-radius: 10px;"
+            "padding: 3px 10px; font-size: 11px; font-weight: bold;"
+        )
+        layout.addWidget(status_lbl)
+
+        # 컨텍스트 메뉴 버튼
+        more_btn = QPushButton("⋮")
+        more_btn.setFixedSize(28, 28)
+        more_btn.setStyleSheet(
+            "background: #25272f; color: #8b92a5; border: 1px solid #363d52;"
+            "border-radius: 6px; font-size: 16px;"
+        )
+        more_btn.setCursor(Qt.PointingHandCursor)
+        more_btn.clicked.connect(self._show_menu)
+        layout.addWidget(more_btn)
+
+    def _show_menu(self):
+        menu = QMenu(self)
+        menu.setStyleSheet(
+            "QMenu { background: #1e2028; border: 1px solid #363d52; border-radius: 8px; padding: 4px; }"
+            "QMenu::item { color: #e8eaf0; padding: 7px 18px; border-radius: 6px; font-size: 13px; }"
+            "QMenu::item:selected { background: #7c6af7; }"
+        )
+        open_action   = menu.addAction("📂  원본 파일 열기")
+        export_action = menu.addAction("💾  파일 내보내기")
+        menu.addSeparator()
+        assign_action = menu.addAction("🏷  카테고리 할당")
+        menu.addSeparator()
+        delete_action = menu.addAction("🗑  삭제")
+        action = menu.exec(self.mapToGlobal(self.rect().bottomRight()))
+        if action == delete_action:
+            self.delete_requested.emit(self._doc_id, self._filename)
+        elif action == assign_action:
+            self.assign_cat_requested.emit(self._doc_id, self._filename)
+        elif action == open_action:
+            self.open_original_requested.emit(self._doc_id, self._filename)
+        elif action == export_action:
+            self.export_requested.emit(self._doc_id, self._filename)
+
+
+class DocumentListWidget(QWidget):
+    document_selected = Signal(int)
+    document_deleted = Signal()
+
+    def __init__(self):
+        super().__init__()
+        self._setup_ui()
+        self.refresh()
+
+    def _setup_ui(self):
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+
+        self._container = QWidget()
+        self._container.setStyleSheet("background: transparent;")
+        self._list_layout = QVBoxLayout(self._container)
+        self._list_layout.setContentsMargins(0, 0, 0, 0)
+        self._list_layout.setSpacing(6)
+        self._list_layout.addStretch()
+
+        scroll.setWidget(self._container)
+        outer.addWidget(scroll)
+
+    def refresh(self, *args):
+        # 기존 행 제거 (stretch 제외)
+        while self._list_layout.count() > 1:
+            item = self._list_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+
+        docs = get_all_documents()
+
+        if not docs:
+            empty = QLabel("업로드된 문서가 없습니다")
+            empty.setAlignment(Qt.AlignCenter)
+            empty.setStyleSheet(
+                "color: #4b5263; font-size: 13px; background: transparent; padding: 40px 0;"
+            )
+            self._list_layout.insertWidget(0, empty)
+            return
+
+        for i, doc in enumerate(docs):
+            try:
+                from services.category_service import get_categories_for_document
+                cats = get_categories_for_document(doc.id)
+            except Exception:
+                cats = []
+
+            row = DocumentRow(doc, cats)
+            row.delete_requested.connect(self._delete_document)
+            row.assign_cat_requested.connect(self._assign_categories)
+            row.open_original_requested.connect(self._open_original)
+            row.export_requested.connect(self._export_file)
+            # 더블클릭으로 원본 열기
+            row.mouseDoubleClickEvent = lambda e, d=doc: self._open_original(d.id, d.filename)
+            self._list_layout.insertWidget(i, row)
+
+    def _delete_document(self, doc_id: int, doc_name: str):
+        reply = QMessageBox.question(
+            self, "문서 삭제",
+            f"'{doc_name}' 을(를) 삭제하시겠습니까?\n파일, 인덱스, DB 레코드가 모두 삭제됩니다.",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        if reply != QMessageBox.Yes:
+            return
+        try:
+            from services.document_service import delete_document
+            delete_document(doc_id)
+            self.refresh()
+            self.document_deleted.emit()
+        except Exception as e:
+            QMessageBox.critical(self, "삭제 실패", str(e))
+
+    def _open_original(self, doc_id: int, doc_name: str):
+        """stored_path 경로의 원본 파일을 macOS 기본 앱으로 열기."""
+        try:
+            from services.document_service import get_document
+            doc = get_document(doc_id)
+            path = doc.stored_path
+        except Exception as e:
+            QMessageBox.critical(self, "오류", f"문서 정보를 불러올 수 없습니다:\n{e}")
+            return
+
+        if not path or not os.path.exists(path):
+            QMessageBox.warning(
+                self, "파일 없음",
+                f"저장된 파일을 찾을 수 없습니다.\n경로: {path}"
+            )
+            return
+
+        try:
+            subprocess.run(["open", path], check=True)
+        except Exception as e:
+            QMessageBox.critical(self, "열기 실패", f"파일을 열 수 없습니다:\n{e}")
+
+    def _export_file(self, doc_id: int, doc_name: str):
+        """stored_path 파일을 사용자가 선택한 위치로 복사."""
+        try:
+            from services.document_service import get_document
+            doc = get_document(doc_id)
+            src_path = doc.stored_path
+        except Exception as e:
+            QMessageBox.critical(self, "오류", f"문서 정보를 불러올 수 없습니다:\n{e}")
+            return
+
+        if not src_path or not os.path.exists(src_path):
+            QMessageBox.warning(self, "파일 없음", f"저장된 파일을 찾을 수 없습니다.\n경로: {src_path}")
+            return
+
+        # 저장 위치 선택
+        dest_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "파일 내보내기",
+            os.path.join(os.path.expanduser("~"), "Desktop", doc_name),
+            "모든 파일 (*)",
+        )
+        if not dest_path:
+            return  # 취소
+
+        try:
+            shutil.copy2(src_path, dest_path)
+            QMessageBox.information(
+                self, "내보내기 완료",
+                f"파일이 저장됐습니다:\n{dest_path}"
+            )
+        except Exception as e:
+            QMessageBox.critical(self, "내보내기 실패", str(e))
+
+    def _assign_categories(self, doc_id: int, doc_name: str):
+        try:
+            from services.category_service import get_all_categories, get_categories_for_document, assign_categories
+            from PySide6.QtWidgets import QCheckBox, QDialogButtonBox
+            all_cats = get_all_categories()
+            if not all_cats:
+                QMessageBox.information(self, "카테고리 없음", "먼저 카테고리를 생성해 주세요.")
+                return
+            current_ids = {c.id for c in get_categories_for_document(doc_id)}
+        except Exception as e:
+            QMessageBox.critical(self, "오류", str(e))
+            return
+
+        dlg = QDialog(self)
+        dlg.setWindowTitle(f"카테고리 할당 — {doc_name[:30]}")
+        dlg.setMinimumWidth(280)
+        dlg.setStyleSheet(
+            "QDialog { background: #1a1c22; }"
+            "QLabel { color: #e8eaf0; background: transparent; }"
+            "QCheckBox { color: #e8eaf0; font-size: 13px; background: transparent; padding: 4px 0; }"
+            "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #363d52;"
+            "  border-radius: 4px; background: #25272f; }"
+            "QCheckBox::indicator:checked { background: #7c6af7; border-color: #7c6af7; }"
+        )
+        layout = QVBoxLayout(dlg)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(8)
+
+        checkboxes = []
+        for cat in all_cats:
+            cb = QCheckBox(cat.name)
+            cb.setChecked(cat.id in current_ids)
+            # 카테고리 색상 도트
+            cb.setStyleSheet(
+                f"QCheckBox {{ color: {cat.color}; font-size: 13px; background: transparent; padding: 4px 0; }}"
+                "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #363d52;"
+                "  border-radius: 4px; background: #25272f; }"
+                "QCheckBox::indicator:checked { background: #7c6af7; border-color: #7c6af7; }"
+            )
+            cb.setProperty("cat_id", cat.id)
+            layout.addWidget(cb)
+            checkboxes.append(cb)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText("확인")
+        buttons.button(QDialogButtonBox.Cancel).setText("취소")
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        layout.addWidget(buttons)
+
+        if dlg.exec() != QDialog.Accepted:
+            return
+
+        selected_ids = [cb.property("cat_id") for cb in checkboxes if cb.isChecked()]
+        try:
+            assign_categories(doc_id, selected_ids)
+            self.refresh()
+        except Exception as e:
+            QMessageBox.critical(self, "할당 실패", str(e))
