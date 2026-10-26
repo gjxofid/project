@@ -147,11 +147,14 @@ hiddenimports = [
 ]
 
 
-# ── MLX (Apple Silicon LLM 실행) — Metal 커널(mlx.metallib)·하위 모듈을 통째로 포함 ──
+# ── 데이터 파일이 딸린 패키지 — 하위 모듈·바이너리·리소스를 통째로 포함 ──
+#   mlx · mlx_lm : Metal 커널(mlx.metallib) — Apple Silicon LLM 실행
+#   pymupdf      : layout/resources/onnx/*.yaml·onnx — 2.x 텍스트 추출이 읽는다 (없으면 업로드 시 Errno 2)
+#   kss · pecab  : 한국어 문장 분리 사전 (*.arrow · *.npy) — 없으면 청커가 조용히 단순 분할로 떨어진다
 binaries = []
 try:
     from PyInstaller.utils.hooks import collect_all
-    for _pkg in ("mlx", "mlx_lm"):
+    for _pkg in ("mlx", "mlx_lm", "pymupdf", "kss", "pecab"):
         _d, _b, _h = collect_all(_pkg)
         datas += _d
         binaries += _b
