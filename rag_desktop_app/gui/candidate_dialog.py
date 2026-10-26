@@ -18,6 +18,8 @@ from PySide6.QtWidgets import (
     QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget,
 )
 
+from gui.hover_fx import add_hover_lift
+
 
 class _CandidateCard(QPushButton):
     """단일 후보 카드 — 클릭 가능한 박스."""
@@ -27,6 +29,7 @@ class _CandidateCard(QPushButton):
         self._index = index
         self.setCursor(QCursor(Qt.PointingHandCursor))
         self.setMinimumHeight(56)
+        add_hover_lift(self, pressable=True)
         self.setText(self._format_label(index, text))
         self.setStyleSheet(
             "QPushButton {"

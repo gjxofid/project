@@ -12,6 +12,7 @@ from PySide6.QtCore import Qt, Signal
 
 from gui import icons
 from gui.animated_progress import CountUpLabel
+from gui.hover_fx import add_hover_lift
 from gui.contact_widget import ContactPanel
 from services.document_service import get_all_documents, search_documents_by_name
 
@@ -67,6 +68,7 @@ class StatTile(QWidget):
         self.setObjectName("stat_card_dark" if dark else "stat_card")
         self.setAttribute(Qt.WA_StyledBackground, True)
         self.setFixedHeight(116)
+        add_hover_lift(self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 16)
         layout.setSpacing(4)
@@ -103,6 +105,7 @@ class QuickRow(QPushButton):
         self.setObjectName("quick_row")
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedHeight(64)
+        add_hover_lift(self, pressable=True)
         row = QHBoxLayout(self)
         row.setContentsMargins(14, 0, 14, 0)
         row.setSpacing(14)

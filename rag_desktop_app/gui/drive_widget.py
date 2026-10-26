@@ -24,9 +24,10 @@ from PySide6.QtWidgets import (
     QTabWidget, QFileDialog,
 )
 
-from config import SUPPORTED_EXTENSIONS, MAX_FILE_SIZE_MB, UPLOADS_DIR
+from config import SUPPORTED_EXTENSIONS, MAX_FILE_SIZE_MB
+from gui.hover_fx import add_hover_lift
 from gui.workers import DocumentProcessWorker
-from services.document_service import save_document
+from services.document_service import get_all_documents, save_document
 
 # ── macOS 시스템 볼륨 제외 목록 ──────────────────────────────────────
 _EXCLUDED_PATHS = frozenset({
@@ -84,6 +85,7 @@ class DriveCard(QWidget):
         self._active = active
         self.setCursor(Qt.PointingHandCursor)
         self.setFixedHeight(72)
+        add_hover_lift(self, pressable=True)
         self._build(vol)
         self._set_active(active)
 
@@ -274,7 +276,7 @@ class FileRow(QWidget):
 # ══════════════════════════════════════════════════════════════════
 
 class FileCopyWorker(QThread):
-    """USB 파일을 UPLOADS_DIR 에 복사 후 save_document 호출"""
+    """USB 파일을 save_document 로 UPLOADS_DIR 에 복사·등록"""
     copied   = Signal(int)   # doc_id
     error    = Signal(str)
 
@@ -284,17 +286,7 @@ class FileCopyWorker(QThread):
 
     def run(self):
         try:
-            dst = UPLOADS_DIR / self._src.name
-            # 동명 파일 충돌 방지
-            if dst.exists():
-                stem = dst.stem
-                suffix = dst.suffix
-                i = 1
-                while dst.exists():
-                    dst = UPLOADS_DIR / f"{stem}_{i}{suffix}"
-                    i += 1
-            shutil.copy2(str(self._src), str(dst))
-            doc = save_document(str(dst), move=False)
+            doc = save_document(str(self._src), move=False)
             self.copied.emit(doc.id)
         except Exception as e:
             self.error.emit(str(e))
@@ -309,14 +301,15 @@ class FileExportWorker(QThread):
     done  = Signal(str)   # dst path
     error = Signal(str)
 
-    def __init__(self, src: Path, dst_dir: Path):
+    def __init__(self, src: Path, dst_dir: Path, name: str):
         super().__init__()
         self._src = src
         self._dst_dir = dst_dir
+        self._name = name
 
     def run(self):
         try:
-            dst = self._dst_dir / self._src.name
+            dst = self._dst_dir / self._name
             if dst.exists():
                 stem, suffix = dst.stem, dst.suffix
                 i = 1
@@ -345,6 +338,7 @@ class DriveWidget(QWidget):
         self._copy_worker:    Optional[FileCopyWorker]         = None
         self._process_worker: Optional[DocumentProcessWorker]  = None
         self._export_worker:  Optional[FileExportWorker]       = None
+        self._exp_names: dict = {}   # stored_path → 원래 파일명
         self._import_queue: deque[Path] = deque()
         self._export_queue: deque[Path] = deque()
         self._setup_ui()
@@ -876,7 +870,7 @@ class DriveWidget(QWidget):
         self._process_worker = DocumentProcessWorker(doc_id)
         self._process_worker.progress.connect(self.status_updated)
         self._process_worker.finished.connect(self._on_pipeline_done)
-        self._process_worker.error_occurred.connect(self._on_copy_error)
+        self._process_worker.error_occurred.connect(self._on_pipeline_error)
         self._process_worker.start()
 
     def _on_pipeline_done(self, _doc_id: int):
@@ -886,6 +880,11 @@ class DriveWidget(QWidget):
         if self._import_queue:
             failed = self._import_queue.popleft()
             QMessageBox.warning(self, "가져오기 실패", f"{failed.name}\n\n{msg}")
+        self._process_next_import()
+
+    def _on_pipeline_error(self, msg: str):
+        # _on_copy_done 에서 이미 대기열을 비웠다 — 여기서 또 빼면 다음 파일이 건너뛰어진다
+        QMessageBox.warning(self, "문서 처리 실패", msg)
         self._process_next_import()
 
     # ── 탭 전환 ──────────────────────────────────────────────────────
@@ -904,9 +903,11 @@ class DriveWidget(QWidget):
                 item.widget().deleteLater()
         self._exp_layout.addStretch()
 
-        files = sorted(UPLOADS_DIR.glob("*"), key=lambda p: p.name.lower())
-        supported = {e.lower() for e in SUPPORTED_EXTENSIONS}
-        files = [f for f in files if f.is_file() and f.suffix.lower() in supported]
+        # 업로드 파일은 UUID 이름으로 저장된다 — DB 의 원래 파일명으로 보여주고 내보낸다
+        docs = [d for d in get_all_documents() if Path(d.stored_path).is_file()]
+        self._exp_names = {d.stored_path: d.filename for d in docs}
+        files = sorted((Path(d.stored_path) for d in docs),
+                       key=lambda p: self._exp_names[str(p)].lower())
 
         if not files:
             lbl = QLabel("등록된 문서가 없습니다")
@@ -938,7 +939,7 @@ class DriveWidget(QWidget):
         icon.setStyleSheet("font-size: 16px; background: transparent;")
         layout.addWidget(icon)
 
-        name = path.name
+        name = self._exp_names.get(str(path), path.name)
         display = (name[:48] + "…") if len(name) > 48 else name
         name_lbl = QLabel(display)
         name_lbl.setStyleSheet("color: #2B231F; font-size: 13px; background: transparent;")
@@ -1037,11 +1038,12 @@ class DriveWidget(QWidget):
             return
 
         src = self._export_queue[0]
+        name = self._exp_names.get(str(src), src.name)
         n_left = len(self._export_queue)
         self._export_status.setText(f"복사 중… ({n_left}개 남음)")
-        self.status_updated.emit(f"내보내기: {src.name}")
+        self.status_updated.emit(f"내보내기: {name}")
 
-        self._export_worker = FileExportWorker(src, dst_path)
+        self._export_worker = FileExportWorker(src, dst_path, name)
         self._export_worker.done.connect(lambda _p, d=dst_path: self._on_export_done(d))
         self._export_worker.error.connect(self._on_export_error)
         self._export_worker.start()
@@ -1054,7 +1056,8 @@ class DriveWidget(QWidget):
     def _on_export_error(self, msg: str):
         if self._export_queue:
             failed = self._export_queue.popleft()
-            QMessageBox.warning(self, "내보내기 실패", f"{failed.name}\n\n{msg}")
+            QMessageBox.warning(self, "내보내기 실패",
+                                f"{self._exp_names.get(str(failed), failed.name)}\n\n{msg}")
         # dst_path 복구 불가 — 큐 비움
         self._export_queue.clear()
         self._export_status.setText("")
