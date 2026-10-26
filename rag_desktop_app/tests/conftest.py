@@ -53,6 +53,12 @@ def test_db(tmp_dirs, monkeypatch):
     monkeypatch.setattr(services.summary_service, "SessionLocal", TestSession)
     monkeypatch.setattr(services.contact_service, "SessionLocal", TestSession)
 
+    # import 시점에 복사된 경로도 교체 — 안 하면 테스트가 실제 data/indexes·uploads 를 지운다
+    monkeypatch.setattr(services.document_service, "UPLOADS_DIR", tmp_dirs["uploads"])
+    monkeypatch.setattr(services.document_service, "INDEXES_DIR", tmp_dirs["indexes"])
+    monkeypatch.setattr(services.index_service, "INDEXES_DIR", tmp_dirs["indexes"])
+    monkeypatch.setattr(services.index_service, "_index_cache", {})
+
     yield test_engine
 
     database.Base.metadata.drop_all(bind=test_engine)

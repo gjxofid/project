@@ -1,0 +1,78 @@
+# Sealed Eval — DocuSearch 중간 발표 골든셋
+# 개발 DB(data/rag_system.db)의 문서 1 "DocuSearch AI — 중간 발표.pdf" 내용으로 만든 질문.
+# 슬라이드(마침표 없음) + PDF 글꼴 매핑 깨짐(띄어쓰기가 ! ' " 로 추출) — 청커·검색이 약한 유형.
+#
+# 사용법: python -m eval.cli --golden eval/golden_docusearch.yaml --baseline eval/baseline_docusearch.json
+
+version: 1
+created: "2026-10-27"
+items:
+  - id: d001
+    question: "문서 임베딩에 사용한 모델 이름은?"
+    expected_answer_any: ["MiniLM", "paraphrase-multilingual", "paraphrase multilingual"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [model]
+
+  - id: d002
+    question: "텍스트는 몇 차원 벡터로 변환되나?"
+    expected_answer_any: ["384"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [model, number]
+
+  - id: d003
+    question: "RRF 공식에서 표준 상수 k 값은 얼마인가?"
+    expected_answer_any: ["60"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [search, number]
+
+  - id: d004
+    question: "전체 개발 계획은 몇 주로 잡혀 있나?"
+    expected_answer_any: ["13주", "13 주"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [schedule, number]
+
+  - id: d005
+    question: "중간 발표 시점의 전체 진행률은?"
+    expected_answer_any: ["62%", "62 %", "62퍼센트"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [schedule, number]
+
+  - id: d006
+    question: "보안 볼트는 어떤 암호화 방식을 쓰나?"
+    expected_answer_any: ["AES"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [security]
+
+  - id: d007
+    question: "BM25 키워드 검색의 약점은 무엇인가?"
+    expected_answer_any: ["동의어", "유사 표현", "유사표현"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [search]
+
+  - id: d008
+    question: "GUI는 어떤 프레임워크로 만들었나?"
+    expected_answer_any: ["PySide6", "PySide"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [stack]
+
+  - id: d009
+    question: "FAISS 인덱스는 어떤 종류를 사용했나?"
+    expected_answer_any: ["IndexFlatIP", "FlatIP"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [search]
+
+  - id: d010
+    question: "9~11주차에는 어떤 작업을 할 계획인가?"
+    expected_answer_any: ["RAG", "파인튜닝", "요약"]
+    expected_doc_ids: [1]
+    max_latency_ms: 30000
+    tags: [schedule]
