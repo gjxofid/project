@@ -7,7 +7,7 @@
 
 ## 0. 한 줄 요약
 
-사이드바 "＋ 새 파일" → 형식 선택 → 파일 이름 / 제목 / 내용 → [파일 만들기]. 45개 형식, 전부 stdlib 로 직접 작성 (외부 라이브러리 0).
+헤더 "＋ 새 파일" 버튼 (또는 대시보드 빠른 실행) → 형식 선택 → 파일 이름 / 제목 / 내용 → [파일 만들기]. 45개 형식, 전부 stdlib 로 직접 작성 (외부 라이브러리 0).
 
 ---
 
@@ -40,7 +40,7 @@
 |---|---|
 | `rag_desktop_app/core/file_creator.py` | 형식 레지스트리 + 생성 (Qt 비의존) |
 | `rag_desktop_app/gui/file_creator_widget.py` | "새 파일" 화면 |
-| `rag_desktop_app/gui/main_window.py` | 사이드바 "새 파일" (index 8) |
+| `rag_desktop_app/gui/main_window.py` | 헤더 "새 파일" 버튼 → 새 파일 화면 |
 | `rag_desktop_app/gui/dashboard_widget.py` | 빠른 실행 "＋ 새 파일" 버튼 |
 | `rag_desktop_app/tests/test_file_creator.py` | stdlib 파서로 구조 검증 |
 
@@ -51,7 +51,7 @@
 - [x] T1 — `core/file_creator.py` 45개 형식
 - [x] T2 — `tests/test_file_creator.py` PASS
 - [x] T3 — 외부 검증: python-docx / python-pptx / openpyxl / pypdf 로 열림, macOS Quick Look 렌더링 (pdf·docx·pptx·xlsx 한글 정상)
-- [x] T4 — GUI 화면 + 사이드바 + 대시보드 버튼 (오프스크린 캡처 확인)
+- [x] T4 — GUI 화면 + 헤더 버튼 + 대시보드 버튼 (오프스크린 캡처 확인)
 - [ ] T5 — 사용자 환경: `python -m gui.main` → 새 파일 → pdf/docx/pptx/xlsx 각 1개 만들고 "열기"
 
 ---

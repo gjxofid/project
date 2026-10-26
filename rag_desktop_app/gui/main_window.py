@@ -1,7 +1,7 @@
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QStackedWidget, QLabel, QPushButton,
-    QLineEdit, QSizePolicy
+    QLineEdit, QSizePolicy, QTabWidget
 )
 from datetime import datetime
 
@@ -20,20 +20,15 @@ from gui.drive_widget import DriveWidget
 from gui.file_creator_widget import FileCreatorWidget
 
 
+# 대시보드에서 바로 가는 기능(업로드·새 파일·요약 등)은 사이드바에 따로 두지 않고 탭으로 묶는다.
 NAV_ITEMS = [
-    ("대시보드",   "dashboard", "dashboard"),
-    ("업로드",     "upload",    "upload"),
-    ("새 파일",    "file_plus", "new_file"),
-    ("문서",       "files",     "documents"),
-    ("검색 && Q&&A", "search",  "search"),
-    ("AI 요약",    "sparkle",   "summary"),
-    ("카테고리",   "tag",       "categories"),
-    ("드라이브",   "drive",     "drives"),
+    ("대시보드", "dashboard", "dashboard"),
+    ("문서",     "files",     "documents"),   # 문서 목록·업로드 | 카테고리 | 드라이브
+    ("AI 도구",  "sparkle",   "ai"),          # 검색 | Q&A | AI 요약
 ]
 
 NAV_BOTTOM = [
-    ("설정",   "settings", "settings"),
-    ("도움말", "help",     None),
+    ("설정", "settings", "settings"),
 ]
 
 _NAV_COLOR = "#E3D7C6"
@@ -129,9 +124,8 @@ class MainWindow(QMainWindow):
 
         for label, icon_name, key in NAV_BOTTOM:
             btn = NavButton(icon_name, label)
-            if key:
-                btn.clicked.connect(lambda _, k=key: self._navigate(k))
-                self._nav_buttons[key] = btn
+            btn.clicked.connect(lambda _, k=key: self._navigate(k))
+            self._nav_buttons[key] = btn
             sb_layout.addWidget(btn)
 
         # 오프라인 배지
@@ -164,24 +158,16 @@ class MainWindow(QMainWindow):
 
         # pages
         self.dashboard      = DashboardWidget()
-        self.upload_page    = self._make_upload_page()
         self.documents_page = self._make_documents_page()
-        self.search_page    = self._make_search_page()
-        self.summary_page   = SummaryWidget()
-        self.category_page  = CategoryWidget()
-        self.drive_page     = DriveWidget()
+        self.ai_page        = self._make_ai_page()
         self.settings_page  = SettingsWidget()
         self.new_file_page  = FileCreatorWidget()
 
         self.stack.addWidget(self.dashboard)       # 0
-        self.stack.addWidget(self.upload_page)     # 1
-        self.stack.addWidget(self.documents_page)  # 2
-        self.stack.addWidget(self.search_page)     # 3
-        self.stack.addWidget(self.summary_page)    # 4
-        self.stack.addWidget(self.category_page)   # 5
-        self.stack.addWidget(self.drive_page)      # 6
-        self.stack.addWidget(self.settings_page)   # 7
-        self.stack.addWidget(self.new_file_page)   # 8
+        self.stack.addWidget(self.documents_page)  # 1
+        self.stack.addWidget(self.ai_page)         # 2
+        self.stack.addWidget(self.settings_page)   # 3
+        self.stack.addWidget(self.new_file_page)   # 4
 
         root_layout.addWidget(main_area, stretch=1)
 
@@ -191,23 +177,16 @@ class MainWindow(QMainWindow):
         self.upload_widget.processing_finished.connect(self.summary_page.refresh_docs)
         self.upload_widget.status_updated.connect(self.set_status)
 
-        self.dashboard.go_upload.connect(lambda: self._navigate("upload"))
-        self.dashboard.go_search.connect(lambda: self._navigate("search"))
-        self.dashboard.go_summary.connect(lambda: self._navigate("summary"))
+        self.dashboard.go_upload.connect(lambda: self._navigate("documents", self.doc_home))
+        self.dashboard.go_search.connect(lambda: self._navigate("ai", self.search_widget))
+        self.dashboard.go_summary.connect(lambda: self._navigate("ai", self.summary_page))
         self.dashboard.go_new_file.connect(lambda: self._navigate("new_file"))
         self.dashboard.ask_question.connect(self._ask_ai)
         self.dashboard.contact_panel.status_updated.connect(self.set_status)
         self.new_file_page.status_updated.connect(self.set_status)
 
-        self.doc_list_upload.document_deleted.connect(self._on_doc_event)
         self.doc_list_main.document_deleted.connect(self._on_doc_event)
-
-        self.upload_widget.processing_finished.connect(self._on_doc_event)
-        self.doc_list_upload.document_deleted.connect(self._refresh_selectors)
-        self.doc_list_main.document_deleted.connect(self._refresh_selectors)
-
         self.category_page.categories_changed.connect(self.doc_list_main.refresh)
-        self.category_page.categories_changed.connect(self.doc_list_upload.refresh)
 
         self.drive_page.files_imported.connect(self._on_doc_event)
         self.drive_page.files_imported.connect(self.summary_page.refresh_docs)
@@ -265,67 +244,66 @@ class MainWindow(QMainWindow):
 
         return bar
 
-    def _make_upload_page(self) -> QWidget:
+    @staticmethod
+    def _tabbed(*tabs) -> tuple:
+        """여러 화면을 탭 하나로 묶은 페이지."""
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setContentsMargins(32, 32, 32, 32)
-        layout.setSpacing(20)
-
-        self.upload_widget = UploadWidget()
-        self.upload_widget.setMaximumWidth(520)
-        layout.addWidget(self.upload_widget)
-
-        sep = QLabel("처리 목록")
-        sep.setStyleSheet(
-            "color: #6B5E55; font-size: 13px; font-weight: bold; background: transparent;"
-        )
-        layout.addWidget(sep)
-
-        self.doc_list_upload = DocumentListWidget()
-        layout.addWidget(self.doc_list_upload, stretch=1)
-        return page
+        layout.setContentsMargins(20, 0, 20, 0)
+        tab_widget = QTabWidget()
+        tab_widget.setDocumentMode(True)
+        for widget, label in tabs:
+            tab_widget.addTab(widget, f"  {label}  ")
+        layout.addWidget(tab_widget)
+        return page, tab_widget
 
     def _make_documents_page(self) -> QWidget:
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(32, 32, 32, 32)
-        layout.setSpacing(20)
+        # 탭 1: 업로드 + 문서 목록
+        self.doc_home = QWidget()
+        layout = QVBoxLayout(self.doc_home)
+        layout.setContentsMargins(12, 20, 12, 20)
+        layout.setSpacing(16)
+
+        self.upload_widget = UploadWidget()
+        self.upload_widget.setMaximumWidth(560)
+        layout.addWidget(self.upload_widget)
+
+        title = QLabel("문서 목록")
+        title.setObjectName("card_title")
+        layout.addWidget(title)
 
         self.doc_list_main = DocumentListWidget()
         layout.addWidget(self.doc_list_main, stretch=1)
+
+        self.category_page = CategoryWidget()
+        self.drive_page = DriveWidget()
+        page, self.doc_tabs = self._tabbed(
+            (self.doc_home, "문서 · 업로드"),
+            (self.category_page, "카테고리"),
+            (self.drive_page, "드라이브"),
+        )
         return page
 
-    def _make_search_page(self) -> QWidget:
-        page = QWidget()
-        layout = QHBoxLayout(page)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-
+    def _make_ai_page(self) -> QWidget:
         self.search_widget = SearchWidget()
         self.qa_widget = QAWidget()
-
-        from PySide6.QtWidgets import QTabWidget
-        self.search_tabs = QTabWidget()
-        self.search_tabs.setDocumentMode(True)
-        self.search_tabs.addTab(self.search_widget, "  검색  ")
-        self.search_tabs.addTab(self.qa_widget,     "  Q&&A  ")
-        layout.addWidget(self.search_tabs, stretch=1)
-
+        self.summary_page = SummaryWidget()
+        page, self.ai_tabs = self._tabbed(
+            (self.search_widget, "검색"),
+            (self.qa_widget, "Q&&A"),
+            (self.summary_page, "AI 요약"),
+        )
         return page
 
     PAGE_META = {
-        "dashboard":  (0, "오늘은 어떤 문서를 살펴볼까요?", ""),
-        "upload":     (1, "업로드",     "PDF · DOCX 파일을 업로드하고 처리 상태를 확인합니다"),
-        "documents":  (2, "문서",       "등록된 모든 문서 목록"),
-        "search":     (3, "검색 & Q&A", "문서를 검색하거나 AI에게 질문하세요"),
-        "summary":    (4, "AI 요약",    "문서 전체를 AI가 자동으로 요약합니다"),
-        "categories": (5, "카테고리",   "카테고리를 관리하고 문서를 분류합니다"),
-        "drives":     (6, "드라이브",   "USB · 외장 드라이브 — 가져오기 / 내보내기"),
-        "settings":   (7, "설정",       "모델 및 검색 파라미터를 설정합니다"),
-        "new_file":   (8, "새 파일",    "PDF · Word · PowerPoint · Excel 등 새 파일을 만듭니다"),
+        "dashboard": (0, "오늘은 어떤 문서를 살펴볼까요?", ""),
+        "documents": (1, "문서",    "업로드 · 문서 목록 · 카테고리 · USB 드라이브"),
+        "ai":        (2, "AI 도구", "문서 검색 · AI에게 질문 · 문서 요약"),
+        "settings":  (3, "설정",    "모델 및 검색 파라미터를 설정합니다"),
+        "new_file":  (4, "새 파일", "PDF · Word · PowerPoint · Excel 등 새 파일을 만듭니다"),
     }
 
-    def _navigate(self, key: str):
+    def _navigate(self, key: str, tab: QWidget = None):
         for k, btn in self._nav_buttons.items():
             btn.set_active(k == key)
 
@@ -337,6 +315,11 @@ class MainWindow(QMainWindow):
         self.header_title.setText(title)
         self.header_subtitle.setText(subtitle)
 
+        if tab is not None:
+            for tabs in (self.doc_tabs, self.ai_tabs):
+                if tabs.indexOf(tab) >= 0:
+                    tabs.setCurrentWidget(tab)
+
         if key == "dashboard":
             self.dashboard.refresh()
 
@@ -346,13 +329,11 @@ class MainWindow(QMainWindow):
         self.dashboard.set_search(text)
 
     def _ask_ai(self, question: str):
-        self._navigate("search")
-        self.search_tabs.setCurrentWidget(self.qa_widget)
+        self._navigate("ai", self.qa_widget)
         self.qa_widget.ask(question)
 
     def _on_doc_event(self, *args):
         self.dashboard.refresh()
-        self.doc_list_upload.refresh()
         self.doc_list_main.refresh()
         self._refresh_selectors()
 

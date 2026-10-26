@@ -52,7 +52,8 @@ $ ~/.venvs/secondmind/bin/python -m gui.main
 > 앱 재빌드: `build_app.command` 더블클릭 → 결과물 `~/.cache/secondmind-build/dist/`
 
 → PySide6 메인 윈도우가 뜨고 대시보드가 열림. 오른쪽에 "주요 연락처" 패널.
-사이드바 "＋ 새 파일" 에서 PDF·Word·PowerPoint·Excel 등 새 파일 생성.
+사이드바는 대시보드 · 문서(업로드·목록·카테고리·드라이브 탭) · AI 도구(검색·Q&A·요약 탭) · 설정 4개.
+헤더 "＋ 새 파일" 버튼에서 PDF·Word·PowerPoint·Excel 등 새 파일 생성.
 
 테스트만 돌리려면:
 
