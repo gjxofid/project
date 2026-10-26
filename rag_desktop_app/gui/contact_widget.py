@@ -223,7 +223,7 @@ class ContactPanel(QWidget):
         self.empty_lbl.setWordWrap(True)
         layout.addWidget(self.empty_lbl, stretch=1)
 
-        tip = QLabel("클릭하면 메일 앱이 열려요 · 우클릭으로 수정/삭제")
+        tip = QLabel("클릭하면 메일 도우미 · 우클릭으로 수정/삭제")
         tip.setObjectName("card_hint")
         tip.setAlignment(Qt.AlignCenter)
         layout.addWidget(tip)
@@ -267,10 +267,11 @@ class ContactPanel(QWidget):
         self._open_contact(item.data(Qt.UserRole))
 
     def _open_contact(self, contact: ContactSchema):
-        url = mailto_url(contact)
-        if url:
-            QDesktopServices.openUrl(QUrl(url))
+        """메일 주소가 있으면 메일 도우미, 없으면 전화번호 복사."""
+        if contact.email:
+            from gui.mail_compose_dialog import MailComposeDialog
             self.status_updated.emit(f"{contact.name}에게 메일 쓰기")
+            MailComposeDialog(contact, self.window()).exec()
         else:
             QApplication.clipboard().setText(contact.phone or "")
             self.status_updated.emit(f"{contact.name}: 메일 주소가 없어 전화번호를 복사했습니다")
@@ -281,8 +282,10 @@ class ContactPanel(QWidget):
             return
         contact: ContactSchema = item.data(Qt.UserRole)
         menu = QMenu(self)
-        act_mail = menu.addAction("메일 보내기")
+        act_mail = menu.addAction("메일 도우미로 쓰기")
         act_mail.setEnabled(bool(contact.email))
+        act_mailto = menu.addAction("메일 앱으로 바로 열기")
+        act_mailto.setEnabled(bool(contact.email))
         act_copy_mail = menu.addAction("메일 주소 복사")
         act_copy_mail.setEnabled(bool(contact.email))
         act_copy_phone = menu.addAction("전화번호 복사")
@@ -293,7 +296,9 @@ class ContactPanel(QWidget):
 
         chosen = menu.exec(self.list.mapToGlobal(pos))
         if chosen is act_mail:
-            self._on_clicked(item)
+            self._open_contact(contact)
+        elif chosen is act_mailto:
+            QDesktopServices.openUrl(QUrl(mailto_url(contact)))
         elif chosen is act_copy_mail:
             QApplication.clipboard().setText(contact.email)
         elif chosen is act_copy_phone:

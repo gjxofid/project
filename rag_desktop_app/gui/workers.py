@@ -237,3 +237,36 @@ class SummaryWorker(QThread):
             self.summary_ready.emit(schema)
         except Exception as e:
             self.error_occurred.emit(str(e))
+
+
+class MailDraftWorker(QThread):
+    """PLAN_15 — 메일 초안을 로컬 LLM 으로 다듬기.
+
+    Signals:
+        draft_ready(object)  : core.mail_composer.Draft
+        failed(str)          : 사람이 읽는 실패 사유 (초안은 그대로 유지)
+    """
+    draft_ready = Signal(object)
+    failed      = Signal(str)
+
+    def __init__(self, draft, tone: str):
+        super().__init__()
+        self.draft = draft
+        self.tone = tone
+
+    def run(self):
+        from core.mail_composer import build_ai_prompt, parse_ai_output
+        try:
+            from core.local_llm import generate
+            raw = generate(build_ai_prompt(self.draft, self.tone), max_new_tokens=600)
+        except ImportError:
+            self.failed.emit("AI 모델 패키지가 설치되어 있지 않아요 — 템플릿 초안을 그대로 사용해요")
+            return
+        except Exception as e:
+            self.failed.emit(f"AI 다듬기에 실패했어요: {e}")
+            return
+        new, reason = parse_ai_output(raw, self.draft)
+        if new is None:
+            self.failed.emit(reason)
+        else:
+            self.draft_ready.emit(new)

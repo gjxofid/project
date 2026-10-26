@@ -14,9 +14,10 @@
 | W1 | Sealed Eval (PLAN_10) | ✅ |
 | W2 | 새 파일 생성 — 45개 형식 (PLAN_13) | ✅ 코드/테스트 — 수동 확인 남음 |
 | W3 | 주요 연락처 — 대시보드 오른쪽 (PLAN_14) | ✅ 코드/테스트 — 수동 확인 남음 |
-| **W4** | **통합 점검 + 출하 빌드 + 데모** | **← 다음 작업** |
+| W4 | 메일 도우미 M1 — 템플릿 · 말투 · 로컬 AI · 첨부 추천 · 검수 (PLAN_15) | ✅ 코드/테스트 — 수동 확인 남음 |
+| **W5** | **메일 계정 연결 (M2) · 업무 상태 (M3) · 통합 점검 · 데모** | **← 다음 작업** |
 
-`pytest -q` → **196/196 PASS**.
+`pytest -q` → **237/237 PASS**.
 
 ---
 
@@ -30,7 +31,8 @@
 │   ├── PLAN_09_secondmind_v1.md   ← 로드맵
 │   ├── PLAN_10_sealed_eval.md     ← W1 (회귀 안전망)
 │   ├── PLAN_13_file_creator.md    ← W2 (새 파일 생성)
-│   └── PLAN_14_contacts.md        ← W3 (주요 연락처)
+│   ├── PLAN_14_contacts.md        ← W3 (주요 연락처)
+│   └── PLAN_15_mail.md            ← W4~ (메일 도우미)
 └── rag_desktop_app/      ← 코드 / 테스트
 ```
 
@@ -82,7 +84,7 @@ $ ~/.venvs/secondmind/bin/python -m pytest -q
 
 ## 6. 다음 한 발
 
-1. 사용자 수동 확인: PLAN_13 T5, PLAN_14 T4
+1. 사용자 수동 확인: PLAN_13 T5, PLAN_14 T4, PLAN_15 T5
 2. W4 — 통합 점검 + 데모. (출하 빌드는 2026-10-26 완료 → `~/Desktop/SecondMind.app`)
 
 ---

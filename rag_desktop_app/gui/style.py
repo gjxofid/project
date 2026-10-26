@@ -282,6 +282,13 @@ QMainWindow {
     background-color: #EFE2CF;
 }
 
+#chip_btn:checked {
+    background-color: #2E2622;
+    color: #FFF6EA;
+    border-color: #2E2622;
+    font-weight: bold;
+}
+
 /* 빠른 실행 행 */
 #quick_row {
     background-color: #FAF5EC;

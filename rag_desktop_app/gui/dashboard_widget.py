@@ -181,8 +181,11 @@ def _doc_item(doc) -> DocItemWidget:
 def _clear(layout):
     while layout.count():
         item = layout.takeAt(0)
-        if item.widget():
-            item.widget().deleteLater()
+        w = item.widget()
+        if w:
+            w.hide()            # deleteLater 전까지 화면에 남아 겹치는 것 방지
+            w.setParent(None)
+            w.deleteLater()
 
 
 class DashboardWidget(QWidget):
