@@ -75,6 +75,9 @@ class DocumentProcessWorker(QThread):
             # ② 청킹
             self._emit_stage("chunk", 0.1, "문장 청킹 중…")
             chunks = chunk_document(self.doc_id, pages)
+            if not chunks:
+                # 빈 인덱스(차원 0)는 이후 모든 검색을 AssertionError 로 깨뜨린다
+                raise ValueError("문서에서 글자를 찾지 못했어요 (스캔본 PDF는 지원하지 않아요)")
             update_chunk_count(self.doc_id, len(chunks))
             self._emit_stage("chunk", 1.0, f"청킹 완료 ({len(chunks)}개 청크)")
 
@@ -84,21 +87,17 @@ class DocumentProcessWorker(QThread):
             BATCH = 32
             all_vectors = []
 
-            if total == 0:
-                self._emit_stage("embed", 1.0, "임베딩 대상 없음 — 건너뜀")
-            else:
-                # 시작점
-                self._emit_stage("embed", 0.0, f"임베딩 생성 중… (0/{total})")
-                for start in range(0, total, BATCH):
-                    end = min(start + BATCH, total)
-                    batch_vectors = embed_chunks(texts[start:end])
-                    all_vectors.append(batch_vectors)
-                    ratio = end / float(total)
-                    self._emit_stage(
-                        "embed", ratio, f"임베딩 생성 중… ({end}/{total})"
-                    )
+            self._emit_stage("embed", 0.0, f"임베딩 생성 중… (0/{total})")
+            for start in range(0, total, BATCH):
+                end = min(start + BATCH, total)
+                batch_vectors = embed_chunks(texts[start:end])
+                all_vectors.append(batch_vectors)
+                ratio = end / float(total)
+                self._emit_stage(
+                    "embed", ratio, f"임베딩 생성 중… ({end}/{total})"
+                )
 
-            vectors = np.vstack(all_vectors) if all_vectors else np.empty((0, 0))
+            vectors = np.vstack(all_vectors)
 
             # ④ FAISS 인덱싱
             self._emit_stage("index", 0.1, "FAISS 인덱싱 중…")
@@ -145,6 +144,7 @@ class SearchWorker(QThread):
 
 
 class RAGWorker(QThread):
+    token_received = Signal(str)   # 스트리밍: 답변 조각 (첫 글자가 바로 보이게)
     answer_ready = Signal(object)  # AnswerSchema
     error_occurred = Signal(str)
 
@@ -156,11 +156,15 @@ class RAGWorker(QThread):
     def run(self):
         try:
             from services.search_service import search
-            from services.rag_service import answer
+            from services.rag_service import answer_stream
 
             chunks = search(self.question, doc_ids=self.doc_ids)
-            result = answer(self.question, chunks)
-            self.answer_ready.emit(result)
+            gen = answer_stream(self.question, chunks)
+            try:
+                while True:
+                    self.token_received.emit(next(gen))
+            except StopIteration as e:
+                self.answer_ready.emit(e.value)
         except ConnectionError:
             self.error_occurred.emit("Ollama를 먼저 실행해주세요. (ollama serve)")
         except Exception as e:

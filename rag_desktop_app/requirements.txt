@@ -10,3 +10,5 @@ transformers>=4.40.0
 accelerate>=0.27.0
 rank-bm25>=0.2.2
 kss>=4.0.0
+# Apple Silicon 에서 LLM 을 MLX 8bit 로 실행 (없으면 transformers 로 동작)
+mlx-lm>=0.32; sys_platform == "darwin" and platform_machine == "arm64"

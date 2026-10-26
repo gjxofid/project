@@ -3,6 +3,7 @@ from PySide6.QtWidgets import (
     QPushButton, QTextEdit, QLabel, QMessageBox, QFrame, QDialog
 )
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QTextCursor
 from typing import Optional, List
 from gui.workers import RAGWorker, DisambiguateWorker
 from gui.file_selector import FileSelector
@@ -15,6 +16,7 @@ class QAWidget(QWidget):
     def __init__(self):
         super().__init__()
         self._selected_doc_ids: Optional[List[int]] = None  # None = 전체
+        self._answer_prefix = ""   # '해석 채택' 안내 — 답변 위에 유지
         self._setup_ui()
 
     def _setup_ui(self):
@@ -173,21 +175,29 @@ class QAWidget(QWidget):
     def _start_rag(self, final_question: str, original_for_log: Optional[str]):
         self.ask_btn.setEnabled(False)
         self.question_input.setEnabled(False)
-        self.answer_area.setPlaceholderText("답변 생성 중…")
+        self.answer_area.setPlaceholderText("관련 문서를 찾고 답변을 준비하는 중…")
         self.answer_area.clear()
+        self._answer_prefix = ""
         if original_for_log:
-            self.answer_area.setMarkdown(
-                f"_해석 채택: **{final_question}**_\n\n_원 질문: {original_for_log}_\n\n---\n"
+            self._answer_prefix = (
+                f"_해석 채택: **{final_question}**_\n\n_원 질문: {original_for_log}_\n\n---\n\n"
             )
+            self.answer_area.setMarkdown(self._answer_prefix)
         self._worker = RAGWorker(final_question, doc_ids=self._selected_doc_ids)
+        self._worker.token_received.connect(self._on_token)
         self._worker.answer_ready.connect(self._on_answer)
         self._worker.error_occurred.connect(self._on_error)
         self._worker.start()
 
+    def _on_token(self, token: str):
+        # 생성 중에는 글자를 그대로 이어 붙이고, 끝나면 _on_answer 가 마크다운으로 다시 그린다
+        self.answer_area.moveCursor(QTextCursor.End)
+        self.answer_area.insertPlainText(token)
+
     def _on_answer(self, answer_schema):
         self.ask_btn.setEnabled(True)
         self.question_input.setEnabled(True)
-        self.answer_area.setMarkdown(answer_schema.answer)
+        self.answer_area.setMarkdown(self._answer_prefix + answer_schema.answer)
         self.answer_ready.emit(answer_schema.sources)
         self._worker = None
 

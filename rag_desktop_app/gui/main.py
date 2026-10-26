@@ -30,6 +30,25 @@ def _ensure_root_on_path() -> None:
         sys.path.insert(0, s)
 
 
+def _warm_up_models() -> None:
+    """창이 뜬 뒤 백그라운드에서 임베더·LLM 을 미리 올려 첫 질문을 기다리지 않게 한다.
+
+    ML 패키지가 없거나 로드에 실패해도 앱은 그대로 — 첫 질문 때 다시 시도된다.
+    """
+    import threading
+
+    def run():
+        try:
+            from services.embedding_service import embed_query
+            embed_query("준비")
+            from core.local_llm import warm_up
+            warm_up()
+        except Exception as exc:
+            print(f"[안내] 모델 미리 불러오기 건너뜀: {exc}", file=sys.stderr)
+
+    threading.Thread(target=run, name="model-warmup", daemon=True).start()
+
+
 def _init_db_best_effort() -> None:
     """DB 가 준비 안 됐어도 앱은 떠야 한다 — 실패는 stderr 로만."""
     try:
@@ -98,6 +117,7 @@ def main(argv=None) -> int:
         win.raise_()
         win.activateWindow()
         app.processEvents()
+        _warm_up_models()
     except Exception:
         print("[오류] 메인 윈도우 생성 실패:", file=sys.stderr)
         traceback.print_exc()
