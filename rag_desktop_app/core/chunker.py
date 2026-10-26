@@ -115,7 +115,9 @@ def _split_smart(
                 raw_chunks.append(" ".join(current))
                 current = []
                 current_tokens = 0
-            raw_chunks.append(sent)
+            # 표·슬라이드처럼 마침표 없는 페이지는 통째로 한 '문장' — 임베더가 앞 128토큰만 읽으므로 잘게 나눈다
+            raw_chunks.extend(c.content for c in
+                              _split_langchain(sent, chunk_size, chunk_overlap, doc_id, page_num))
             continue
 
         if current_tokens + sent_tokens > chunk_size and current:

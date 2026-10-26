@@ -477,7 +477,7 @@ class MailComposeDialog(QDialog):
             self.to_edit.text(), self.subject_edit.text(), self.body_edit.toPlainText())))
         if self._attachments:
             if sys.platform == "darwin":
-                subprocess.run(["open", "-R", *map(str, self._attachments[:5])], check=False)
+                subprocess.run(["open", "-R", *map(str, self._attachments)], check=False)
             else:
                 QDesktopServices.openUrl(QUrl.fromLocalFile(str(self._attachments[0].parent)))
             QMessageBox.information(

@@ -9,12 +9,12 @@ import re
 from typing import List, Optional, Tuple
 from urllib.parse import quote
 
+from core.mail_composer import _EMAIL as _EMAIL_RE   # 메일 검수와 같은 규칙
 from database import SessionLocal
 from models import Contact
 from schemas import ContactSchema
 
 
-_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _PHONE_RE = re.compile(r"^\+?[\d\s\-().]+$")
 
 

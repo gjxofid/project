@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 from config import DATABASE_URL
 
@@ -13,6 +13,12 @@ engine = create_engine(
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+
+@event.listens_for(engine, "connect")
+def _enable_foreign_keys(dbapi_conn, _record):
+    # PRAGMA 는 연결마다 켜야 한다 — 안 켜면 ondelete=CASCADE 가 무시된다
+    dbapi_conn.execute("PRAGMA foreign_keys = ON")
 
 
 # ── 컬럼 추가 마이그레이션 정의 ──────────────────────────────────────────────
@@ -34,12 +40,8 @@ def _run_migrations(conn):
 
 
 def init_db():
-    """테이블 생성 (최초 실행 시) + 스키마 마이그레이션 + SQLite FK 활성화"""
+    """테이블 생성 (최초 실행 시) + 스키마 마이그레이션"""
     try:
-        with engine.connect() as conn:
-            conn.execute(text("PRAGMA foreign_keys = ON"))
-            conn.commit()
-
         import models  # noqa: F401 — 임포트 시 테이블 등록
         # 새 테이블(summary_cache 등) 생성
         Base.metadata.create_all(bind=engine)

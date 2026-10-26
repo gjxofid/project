@@ -219,6 +219,37 @@ def test_create_quote_file(tmp_path):
     assert p2.name == "견적서_ABC상사_2.xlsx"
 
 
+def test_friendly_ieyo_follows_batchim():
+    d = mc.build_draft("reschedule", {"event": "회의", "before": "1일", "after": "2일",
+                                      "reason": "강의실 대관 문제"}, "친근하게")
+    assert "문제예요." in d.body
+    assert "원이에요." in mc.build_draft("quote", QUOTE, "친근하게").body
+
+
+def test_create_quote_file_twice_with_unsafe_client_name(tmp_path):
+    p1 = ms.create_quote_file("A/B상사", "x", "1", "y", tmp_path)
+    p2 = ms.create_quote_file("A/B상사", "x", "1", "y", tmp_path)
+    assert (p1.name, p2.name) == ("견적서_AB상사.xlsx", "견적서_AB상사_2.xlsx")
+
+
+def test_create_quote_file_keeps_quotes_and_commas(tmp_path):
+    p = ms.create_quote_file("홍길동", '"프리미엄" 패키지, 1년', "1,000원", "y", tmp_path)
+    with zipfile.ZipFile(p) as zf:
+        sheet = zf.read("xl/worksheets/sheet1.xml").decode()
+    assert "&quot;프리미엄&quot; 패키지, 1년" in sheet
+
+
+def test_export_document_same_size_new_content(tmp_path):
+    src = tmp_path / "uuid.pdf"
+    src.write_bytes(b"AAAA")
+    doc = _doc(1, "보고서.pdf")
+    doc.stored_path = str(src)
+    out = tmp_path / "out"
+    ms.export_document(doc, out)
+    src.write_bytes(b"BBBB")                              # 크기는 같고 내용만 바뀜
+    assert ms.export_document(doc, out).read_bytes() == b"BBBB"
+
+
 def test_export_document(tmp_path):
     src = tmp_path / "uuid-1234.pdf"
     src.write_bytes(b"%PDF-1.4 test")

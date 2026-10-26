@@ -156,6 +156,11 @@ def _hybrid_search(
 
         search_k = min(top_k * 4, 40)  # 넉넉하게 후보 수집
 
+        # 순위는 문서를 가로질러 한 번에 매긴다 — 문서마다 1등을 주면
+        # 관련 없는 문서의 1등이 관련 있는 문서의 2등을 밀어낸다.
+        faiss_hits: List[ChunkResult] = []
+        all_chunks: list = []   # (Chunk, doc_id) — BM25 를 전체 청크로 한 번만 만든다
+
         for doc in target_docs:
             # ── FAISS 검색 ──
             try:
@@ -172,54 +177,49 @@ def _hybrid_search(
                 .order_by(Chunk.chunk_index)
                 .all()
             )
+            all_chunks.extend((c, doc.id) for c in chunks)
             chunk_map = {
                 (c.vector_index if c.vector_index is not None else c.chunk_index): c
                 for c in chunks
             }
 
-            faiss_results = []
             for dist, idx in zip(distances[0], indices[0]):
                 if idx == -1:
                     continue
                 chunk = chunk_map.get(idx)
                 if chunk:
                     # IndexFlatIP: dist = 코사인 유사도 [-1, 1] → [0, 1]로 정규화
-                    score = float((dist + 1) / 2)
-                    result = ChunkResult(
+                    faiss_hits.append(ChunkResult(
                         chunk_id=chunk.id,
                         content=chunk.content,
                         page_num=chunk.page_num,
-                        score=score,
+                        score=float((dist + 1) / 2),
                         document_id=doc.id,
-                    )
-                    faiss_results.append(result)
-                    candidate_pool[chunk.id] = result
+                    ))
 
-            for rank, r in enumerate(faiss_results, start=1):
-                faiss_ranks[r.chunk_id] = rank
+        faiss_hits.sort(key=lambda r: r.score, reverse=True)
+        for rank, r in enumerate(faiss_hits[:search_k], start=1):
+            faiss_ranks[r.chunk_id] = rank
+            candidate_pool[r.chunk_id] = r
 
-            # ── BM25 검색 ──
-            if chunks:
-                tokenized = [_korean_tokenize(c.content) for c in chunks]
-                bm25 = BM25Okapi(tokenized)
-                bm25_scores = bm25.get_scores(query_tokens)
+        # ── BM25 검색 ──
+        if all_chunks:
+            bm25 = BM25Okapi([_korean_tokenize(c.content) for c, _ in all_chunks])
+            bm25_scores = bm25.get_scores(query_tokens)
+            bm25_indexed = sorted(
+                enumerate(bm25_scores), key=lambda x: x[1], reverse=True
+            )[:search_k]
 
-                bm25_indexed = sorted(
-                    enumerate(bm25_scores), key=lambda x: x[1], reverse=True
-                )[:search_k]
-
-                for rank, (idx, score) in enumerate(bm25_indexed, start=1):
-                    if idx < len(chunks):
-                        chunk = chunks[idx]
-                        bm25_ranks[chunk.id] = rank
-                        if chunk.id not in candidate_pool:
-                            candidate_pool[chunk.id] = ChunkResult(
-                                chunk_id=chunk.id,
-                                content=chunk.content,
-                                page_num=chunk.page_num,
-                                score=float(score),
-                                document_id=doc.id,
-                            )
+            for rank, (idx, score) in enumerate(bm25_indexed, start=1):
+                chunk, doc_id = all_chunks[idx]
+                bm25_ranks[chunk.id] = rank
+                candidate_pool.setdefault(chunk.id, ChunkResult(
+                    chunk_id=chunk.id,
+                    content=chunk.content,
+                    page_num=chunk.page_num,
+                    score=float(score),
+                    document_id=doc_id,
+                ))
 
         # ── RRF 점수 계산 ──
         K = 60  # RRF 표준 상수

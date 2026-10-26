@@ -92,7 +92,7 @@ def assign_categories(doc_id: int, category_ids: List[int]) -> bool:
 
 def get_documents_by_category(cat_id: int) -> List[DocumentSchema]:
     """특정 카테고리에 속한 문서 목록 반환."""
-    from schemas import DocumentSchema as DS
+    from services.document_service import _to_schema as _doc_schema
     db = SessionLocal()
     try:
         rows = (
@@ -102,20 +102,7 @@ def get_documents_by_category(cat_id: int) -> List[DocumentSchema]:
             .order_by(Document.created_at.desc())
             .all()
         )
-        return [
-            DS(
-                id=d.id,
-                filename=d.filename,
-                stored_path=d.stored_path,
-                file_type=d.file_type.value if d.file_type else "",
-                file_size=d.file_size,
-                status=d.status.value if d.status else "",
-                chunk_count=d.chunk_count or 0,
-                error_message=d.error_message,
-                created_at=d.created_at,
-            )
-            for d in rows
-        ]
+        return [_doc_schema(d) for d in rows]
     finally:
         db.close()
 

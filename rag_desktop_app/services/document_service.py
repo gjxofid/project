@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import List
 
 from database import SessionLocal
-from models import Document, DocumentStatus, FileType, Chunk, DocumentCategory
+from models import Document, DocumentStatus, FileType, Chunk, DocumentCategory, SummaryCache
 from schemas import DocumentSchema
 from config import UPLOADS_DIR, INDEXES_DIR, SUPPORTED_EXTENSIONS, MAX_FILE_SIZE_MB
 
@@ -18,7 +18,6 @@ def save_document(file_path: str, move: bool = True) -> DocumentSchema:
     if file_size > MAX_FILE_SIZE_MB * 1024 * 1024:
         raise ValueError(f"파일 크기가 {MAX_FILE_SIZE_MB}MB를 초과합니다.")
     file_type = FileType.PDF if ext == ".pdf" else FileType.DOCX
-    file_size = os.path.getsize(file_path)
     stored_name = f"{uuid.uuid4()}{ext}"
     stored_path = UPLOADS_DIR / stored_name
     if move:
@@ -39,6 +38,14 @@ def save_document(file_path: str, move: bool = True) -> DocumentSchema:
         db.commit()
         db.refresh(doc)
         return _to_schema(doc)
+    except Exception:
+        # DB 기록 실패 시 원본을 제자리로 — 사용자 파일이 UUID 이름으로 사라지지 않게
+        db.rollback()
+        if move:
+            shutil.move(stored_path, file_path)
+        else:
+            stored_path.unlink(missing_ok=True)
+        raise
     finally:
         db.close()
 
@@ -112,16 +119,17 @@ def delete_document(doc_id: int) -> bool:
         doc = db.query(Document).filter(Document.id == doc_id).first()
         if not doc:
             return False
-
-        # 업로드 파일 삭제
         stored = Path(doc.stored_path)
-        if stored.exists():
-            stored.unlink()
 
-        # FAISS 인덱스 삭제
-        index_path = INDEXES_DIR / f"{doc_id}.faiss"
-        if index_path.exists():
-            index_path.unlink()
+        # DB 먼저 — 커밋이 실패하면 파일도 그대로 남아 문서가 온전히 유지된다
+        db.query(DocumentCategory).filter(DocumentCategory.document_id == doc_id).delete()
+        db.query(Chunk).filter(Chunk.document_id == doc_id).delete()
+        db.query(SummaryCache).filter(SummaryCache.document_id == doc_id).delete()
+        db.delete(doc)
+        db.commit()
+
+        stored.unlink(missing_ok=True)
+        (INDEXES_DIR / f"{doc_id}.faiss").unlink(missing_ok=True)
 
         # 메모리 인덱스 캐시 제거
         try:
@@ -129,12 +137,6 @@ def delete_document(doc_id: int) -> bool:
             _index_cache.pop(doc_id, None)
         except Exception:
             pass
-
-        # DB 레코드 삭제 (chunks, document_categories CASCADE)
-        db.query(DocumentCategory).filter(DocumentCategory.document_id == doc_id).delete()
-        db.query(Chunk).filter(Chunk.document_id == doc_id).delete()
-        db.delete(doc)
-        db.commit()
         return True
     except Exception:
         db.rollback()
