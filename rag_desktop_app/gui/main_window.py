@@ -174,7 +174,6 @@ class MainWindow(QMainWindow):
         # signals
         self.upload_widget.document_uploaded.connect(self._on_doc_event)
         self.upload_widget.processing_finished.connect(self._on_doc_event)
-        self.upload_widget.processing_finished.connect(self.summary_page.refresh_docs)
         self.upload_widget.status_updated.connect(self.set_status)
 
         self.dashboard.go_upload.connect(lambda: self._navigate("documents", self.doc_home))
@@ -190,7 +189,6 @@ class MainWindow(QMainWindow):
         self.category_page.categories_changed.connect(self.doc_list_main.refresh)
 
         self.drive_page.files_imported.connect(self._on_doc_event)
-        self.drive_page.files_imported.connect(self.summary_page.refresh_docs)
         self.drive_page.status_updated.connect(self.set_status)
 
     def _make_header(self) -> QWidget:
@@ -337,6 +335,7 @@ class MainWindow(QMainWindow):
         self.dashboard.refresh()
         self.doc_list_main.refresh()
         self._refresh_selectors()
+        self.summary_page.refresh_docs()
 
     def _refresh_selectors(self, *args):
         self.search_widget.refresh_files()

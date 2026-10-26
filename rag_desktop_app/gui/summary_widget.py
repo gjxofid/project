@@ -83,16 +83,28 @@ class SummaryWidget(QWidget):
 
     # ──────────────────────────────────────────────────────────────────────────
 
-    def refresh_docs(self):
+    def refresh_docs(self, *args):
+        """처리가 끝난 문서만 목록에. 다시 불러와도 고르던 문서는 유지."""
+        keep = self.doc_combo.currentData()
         self.doc_combo.clear()
-        docs = get_all_documents()
-        ready = [d for d in docs if d.status == "READY"]
-        if not ready:
-            self.doc_combo.addItem("READY 상태인 문서 없음", None)
-            return
+        ready = [d for d in get_all_documents() if d.status == "READY"]
+        has_docs = bool(ready)
+        if not has_docs:
+            self.doc_combo.addItem("요약할 문서가 없어요 — 문서를 올리고 처리가 끝나면 여기에 나타나요", None)
         for doc in ready:
             name = doc.filename if len(doc.filename) <= 30 else doc.filename[:28] + "…"
             self.doc_combo.addItem(name, doc.id)
+        if keep is not None and (i := self.doc_combo.findData(keep)) >= 0:
+            self.doc_combo.setCurrentIndex(i)
+        if hasattr(self, "summarize_btn"):          # 첫 호출은 버튼 생성 전
+            self.summarize_btn.setEnabled(has_docs)
+            self.regen_btn.setEnabled(has_docs)
+
+    def showEvent(self, event):
+        # 탭을 열 때마다 최신 목록 — 다른 화면에서 올리거나 다시 처리한 문서도 바로 보이게
+        super().showEvent(event)
+        if not (getattr(self, "_worker", None) and self._worker.isRunning()):
+            self.refresh_docs()
 
     # ──────────────────────────────────────────────────────────────────────────
 
