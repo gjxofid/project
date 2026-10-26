@@ -17,7 +17,10 @@
 | W4 | 메일 도우미 M1 — 템플릿 · 말투 · 로컬 AI · 첨부 추천 · 검수 (PLAN_15) | ✅ 코드/테스트 — 수동 확인 남음 |
 | **W5** | **메일 계정 연결 (M2) · 업무 상태 (M3) · 통합 점검 · 데모** | **← 다음 작업** |
 
-`pytest -q` → **237/237 PASS**.
+`pytest -q` → **253/253 PASS**.
+
+> 2026-10-27: 전체 감사 버그 수정 · 카드 호버 효과 · Q&A 스트리밍 · 앱 시작 시 모델 미리 로드 ·
+> LLM 을 Apple Silicon 에서 **MLX 8bit** 로 실행 (M1 실측 8.7 → 17 tok/s, 로딩 15s → 2s) · 새 앱 아이콘.
 
 ---
 
@@ -84,8 +87,10 @@ $ ~/.venvs/secondmind/bin/python -m pytest -q
 
 ## 6. 다음 한 발
 
-1. 사용자 수동 확인: PLAN_13 T5, PLAN_14 T4, PLAN_15 T5
-2. W4 — 통합 점검 + 데모. (출하 빌드는 2026-10-26 완료 → `~/Desktop/SecondMind.app`)
+1. 기존 문서 재처리 (새 청커 적용) — 문서 목록 "다시 처리"
+2. 사용자 수동 확인: PLAN_13 T5, PLAN_14 T4, PLAN_15 T5 + 골든셋 평가(`python -m eval.cli`) 기준점
+3. W5 — M3 업무 상태 → M2 메일 계정 연결. (출하 빌드 2026-10-27 갱신 → `~/Desktop/SecondMind.app`)
+4. 빌드 앱 데이터·로그: `~/Library/Application Support/SecondMind/` (`logs/` 에 모델 로딩·오류 기록)
 
 ---
 
