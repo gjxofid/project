@@ -5,9 +5,15 @@
 """
 from __future__ import annotations
 
+import multiprocessing
 import os
 import sys
 from pathlib import Path
+
+# 반드시 맨 먼저: 모델 로딩(tqdm 잠금 등)이 multiprocessing 자식 프로세스(resource_tracker)를 띄우면
+# 번들에서는 sys.executable = 이 앱이라 자식이 앱 전체를 다시 실행한다 → 창이 끝없이 다시 뜬다.
+# freeze_support() 가 자식 실행을 가로채 원래 할 일만 하고 끝나게 한다.
+multiprocessing.freeze_support()
 
 
 # ── frozen 앱 전용 초기화 ─────────────────────────────────────────────────
@@ -50,6 +56,9 @@ def _redirect_stderr_to_log() -> None:
                 pass
         fh = open(log_path, "w", encoding="utf-8", buffering=1)
         sys.stderr = fh
+        # 강제 종료·크래시(SIGSEGV/SIGABRT 등) 때 모든 스레드의 파이썬 스택을 로그에 남긴다
+        import faulthandler
+        faulthandler.enable(fh, all_threads=True)
     except Exception:
         pass  # 로그 실패해도 앱은 구동
 

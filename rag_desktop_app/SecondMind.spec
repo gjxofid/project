@@ -72,8 +72,8 @@ hiddenimports = [
     "gui.dashboard_widget",
     "gui.document_list_widget",
     "gui.drive_widget",
-    "gui.evidence_panel",
     "gui.file_creator_widget",
+    "gui.hover_fx",
     "gui.icons",
     "gui.mail_compose_dialog",
     "gui.file_selector",
@@ -147,6 +147,19 @@ hiddenimports = [
 ]
 
 
+# ── MLX (Apple Silicon LLM 실행) — Metal 커널(mlx.metallib)·하위 모듈을 통째로 포함 ──
+binaries = []
+try:
+    from PyInstaller.utils.hooks import collect_all
+    for _pkg in ("mlx", "mlx_lm"):
+        _d, _b, _h = collect_all(_pkg)
+        datas += _d
+        binaries += _b
+        hiddenimports += _h
+except Exception as _exc:   # mlx 미설치 빌드 → 앱은 transformers 경로로 동작
+    print(f"[spec] MLX 포함 건너뜀: {_exc}")
+
+
 # ── 제외 모듈 (빌드 크기 절감) ──────────────────────────────────────────────
 excludes = [
     # 학습용 (런타임 불필요)
@@ -199,7 +212,7 @@ excludes = [
 a = Analysis(
     [str(PROJECT_ROOT / "_entry.py")],
     pathex=[str(PROJECT_ROOT)],
-    binaries=[],
+    binaries=binaries,
     datas=datas,
     hiddenimports=hiddenimports,
     hookspath=[],
