@@ -1,135 +1,200 @@
+"""대시보드 (웜 스튜디오 · 시안 C).
+
+왼쪽: AI 질문창 → 문서 현황 4칸 → 빠른 실행 · 최근 문서
+오른쪽: 주요 연락처 패널
+헤더의 파일 이름 검색은 set_search() 로 들어와 검색 결과 카드를 띄운다.
+"""
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel,
     QPushButton, QFrame, QScrollArea, QSizePolicy, QLineEdit,
 )
 from PySide6.QtCore import Qt, Signal
-from services.document_service import get_all_documents, search_documents_by_name
+
+from gui import icons
+from gui.animated_progress import CountUpLabel
 from gui.contact_widget import ContactPanel
+from services.document_service import get_all_documents, search_documents_by_name
 
 
-class StatCard(QWidget):
-    def __init__(self, label: str, icon: str, icon_style: str, accent: str = "#7c6af7"):
+_ACCENT = "#7A5534"
+_MUTED = "#6B5E55"
+
+_FILE_TILE = {
+    # 확장자 → (표시, 배경, 글자)
+    "pdf":  ("PDF", "#F6E3DC", "#8E3A26"),
+    "docx": ("DOC", "#E2E8F2", "#2D4A7A"),
+    "doc":  ("DOC", "#E2E8F2", "#2D4A7A"),
+}
+
+_STATUS_BADGE = {
+    "READY":      ("완료",    "badge_indexed"),
+    "PROCESSING": ("처리 중", "badge_processing"),
+    "UPLOADED":   ("대기 중", "badge_processing"),
+    "FAILED":     ("실패",    "badge_failed"),
+}
+
+_ASK_CHIPS = [
+    ("최근 문서 요약",       "가장 최근에 올린 문서의 핵심 내용을 요약해줘"),
+    ("핵심 개념만 뽑기",     "내 문서들에서 중요한 핵심 개념만 정리해줘"),
+    ("발표 자료 초안 만들기", "내 문서를 바탕으로 발표 자료 목차와 슬라이드별 핵심 문장을 만들어줘"),
+]
+
+
+def _transparent(w: QWidget) -> QWidget:
+    """버튼 안 라벨이 클릭을 가로채지 않도록."""
+    w.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+    return w
+
+
+def _card(name: str = "section_card") -> QWidget:
+    card = QWidget()
+    card.setObjectName(name)
+    card.setAttribute(Qt.WA_StyledBackground, True)
+    return card
+
+
+def _size_text(n: int) -> str:
+    if n >= 1024 * 1024:
+        return f"{n / 1024 / 1024:.1f}MB"
+    return f"{max(1, n // 1024)}KB"
+
+
+class StatTile(QWidget):
+    """문서 현황 한 칸. dark=True 이면 진한 갈색 강조 카드."""
+
+    def __init__(self, label: str, dot: str = None, dark: bool = False):
         super().__init__()
-        self.setObjectName("stat_card")
-        self._accent = accent
+        self.setObjectName("stat_card_dark" if dark else "stat_card")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setFixedHeight(116)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(4)
 
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(16)
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        if dot:
+            d = QLabel()
+            d.setFixedSize(8, 8)
+            d.setStyleSheet(f"background: {dot}; border-radius: 4px;")
+            row.addWidget(d)
+        lbl = QLabel(label)
+        lbl.setObjectName("stat_label")
+        row.addWidget(lbl)
+        row.addStretch()
+        layout.addLayout(row)
 
-        # left: text info
-        left = QVBoxLayout()
-        left.setSpacing(6)
-        self.label_w = QLabel(label)
-        self.label_w.setObjectName("stat_label")
-        self.number_w = QLabel("0")
-        self.number_w.setObjectName("stat_number")
-        self.change_w = QLabel("")
-        self.change_w.setObjectName("stat_change_pos")
-        left.addWidget(self.label_w)
-        left.addWidget(self.number_w)
-        left.addWidget(self.change_w)
-        layout.addLayout(left, stretch=1)
+        self.number = CountUpLabel(suffix="", duration_ms=420)
+        self.number.setObjectName("stat_number")
+        self.number.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self.number.set_value(0, animate=False)
+        layout.addWidget(self.number)
+        layout.addStretch()
 
-        # right: icon badge
-        icon_box = QWidget()
-        icon_box.setObjectName(icon_style)
-        icon_box.setFixedSize(52, 52)
-        icon_layout = QHBoxLayout(icon_box)
-        icon_layout.setContentsMargins(0, 0, 0, 0)
-        icon_lbl = QLabel(icon)
-        icon_lbl.setObjectName("stat_icon_label")
-        icon_lbl.setAlignment(Qt.AlignCenter)
-        icon_layout.addWidget(icon_lbl)
-        layout.addWidget(icon_box)
+    def set_value(self, n: int):
+        self.number.set_value(n)
 
-    def set_value(self, n: int, change: str = ""):
-        self.number_w.setText(str(n))
-        self.change_w.setText(change)
+
+class QuickRow(QPushButton):
+    """빠른 실행 한 줄 — 아이콘 타일 · 제목/설명 · 화살표."""
+
+    def __init__(self, icon_name: str, title: str, sub: str):
+        super().__init__()
+        self.setObjectName("quick_row")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setFixedHeight(64)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 0, 14, 0)
+        row.setSpacing(14)
+
+        tile = _transparent(_card("icon_tile"))
+        tile.setFixedSize(36, 36)
+        t = QHBoxLayout(tile)
+        t.setContentsMargins(0, 0, 0, 0)
+        ic = QLabel()
+        ic.setPixmap(icons.pixmap(icon_name, _ACCENT, 18))
+        ic.setAlignment(Qt.AlignCenter)
+        t.addWidget(ic)
+        row.addWidget(tile)
+
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        t1 = _transparent(QLabel(title))
+        t1.setStyleSheet("font-size: 14px; font-weight: bold;")
+        t2 = _transparent(QLabel(sub))
+        t2.setStyleSheet(f"font-size: 12px; color: {_MUTED};")
+        col.addWidget(t1)
+        col.addWidget(t2)
+        row.addLayout(col, stretch=1)
+
+        arrow = _transparent(QLabel())
+        arrow.setPixmap(icons.pixmap("chevron", _MUTED, 16))
+        row.addWidget(arrow)
 
 
 class DocItemWidget(QWidget):
-    def __init__(self, filename: str, date_str: str, status: str):
+    """최근 문서 / 검색 결과 한 줄."""
+
+    def __init__(self, filename: str, meta: str, status: str):
         super().__init__()
         self.setObjectName("doc_item")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(14, 11, 14, 11)
+        layout.setContentsMargins(4, 12, 4, 12)
         layout.setSpacing(12)
 
-        # file type icon
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-        icon_text = "PDF" if ext == "pdf" else "DOC" if ext in ("doc", "docx") else "TXT"
-        icon = QLabel(icon_text)
-        icon.setFixedSize(36, 36)
-        icon.setAlignment(Qt.AlignCenter)
-        icon.setStyleSheet(
-            "background: #EAF0F8; color: #60a5fa; font-size: 9px; font-weight: bold;"
-            "border-radius: 7px; border: 1px solid #D0DFF0;"
+        text, bg, fg = _FILE_TILE.get(ext, ("TXT", "#EFE2CF", "#4E3520"))
+        tile = QLabel(text)
+        tile.setFixedSize(40, 48)
+        tile.setAlignment(Qt.AlignHCenter | Qt.AlignBottom)
+        tile.setStyleSheet(
+            f"background: {bg}; color: {fg}; font-size: 10px; font-weight: bold;"
+            "border-radius: 6px; padding-bottom: 7px;"
         )
-        layout.addWidget(icon)
+        layout.addWidget(tile)
 
         info = QVBoxLayout()
         info.setSpacing(2)
-        display_name = filename[:42] + "…" if len(filename) > 42 else filename
+        display_name = filename[:40] + "…" if len(filename) > 40 else filename
         name_lbl = QLabel(display_name)
         name_lbl.setObjectName("doc_name")
-        date_lbl = QLabel(date_str)
-        date_lbl.setObjectName("doc_date")
+        name_lbl.setToolTip(filename)
+        meta_lbl = QLabel(meta)
+        meta_lbl.setObjectName("doc_date")
         info.addWidget(name_lbl)
-        info.addWidget(date_lbl)
+        info.addWidget(meta_lbl)
         layout.addLayout(info, stretch=1)
 
-        badge_map = {
-            "READY":      ("완료",    "badge_indexed"),
-            "PROCESSING": ("처리 중", "badge_processing"),
-            "FAILED":     ("실패",    "badge_failed"),
-            "UPLOADED":   ("대기 중", "badge_processing"),
-        }
-        badge_text, badge_style = badge_map.get(status, ("Unknown", "badge_failed"))
+        badge_text, badge_style = _STATUS_BADGE.get(status, ("알 수 없음", "badge_failed"))
         badge = QLabel(badge_text)
         badge.setObjectName(badge_style)
         layout.addWidget(badge)
 
 
-class _PipelineRow(QWidget):
-    def __init__(self, label: str, color: str):
-        super().__init__()
-        self.setFixedHeight(32)
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(10)
+def _doc_item(doc) -> DocItemWidget:
+    when = doc.created_at.strftime("%m/%d %H:%M") if doc.created_at else ""
+    meta = " · ".join(x for x in (when, _size_text(doc.file_size)) if x)
+    return DocItemWidget(doc.filename, meta, doc.status)
 
-        dot = QLabel()
-        dot.setFixedSize(8, 8)
-        dot.setStyleSheet(
-            f"background-color: {color}; border-radius: 4px;"
-            "min-width: 8px; min-height: 8px; max-width: 8px; max-height: 8px;"
-        )
-        layout.addWidget(dot)
 
-        lbl = QLabel(label)
-        lbl.setStyleSheet("color: #7A6E64; background: transparent; font-size: 13px;")
-        layout.addWidget(lbl, stretch=1)
-
-        self.count_lbl = QLabel("0")
-        self.count_lbl.setStyleSheet(
-            "color: #3D3530; background: #EDE8DC; border-radius: 10px;"
-            "border: 1px solid #D4C9B5; padding: 1px 8px; font-size: 12px; font-weight: bold;"
-        )
-        layout.addWidget(self.count_lbl)
-
-    def set_count(self, n: int):
-        self.count_lbl.setText(str(n))
+def _clear(layout):
+    while layout.count():
+        item = layout.takeAt(0)
+        if item.widget():
+            item.widget().deleteLater()
 
 
 class DashboardWidget(QWidget):
-    go_upload  = Signal()
-    go_search  = Signal()
-    go_summary = Signal()
-    go_new_file = Signal()
+    go_upload    = Signal()
+    go_search    = Signal()
+    go_summary   = Signal()
+    go_new_file  = Signal()
+    ask_question = Signal(str)
 
     def __init__(self):
         super().__init__()
+        self._query = ""
         self._setup_ui()
 
     def _setup_ui(self):
@@ -142,351 +207,225 @@ class DashboardWidget(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         outer.addWidget(scroll, stretch=1)
 
-        # ── 오른쪽: 주요 연락처 (PLAN_14) ──
-        side = QWidget()
-        side.setFixedWidth(300)
-        side_layout = QVBoxLayout(side)
-        side_layout.setContentsMargins(0, 32, 32, 32)
-        self.contact_panel = ContactPanel()
-        side_layout.addWidget(self.contact_panel)
-        outer.addWidget(side)
-
         content = QWidget()
         scroll.setWidget(content)
         layout = QVBoxLayout(content)
-        layout.setContentsMargins(32, 32, 32, 32)
-        layout.setSpacing(24)
+        layout.setContentsMargins(32, 16, 12, 32)
+        layout.setSpacing(20)
 
-        # ── Welcome banner ──
-        layout.addWidget(self._make_welcome_banner())
-
-        # ── 파일명 검색 바 ──
-        layout.addWidget(self._make_search_card())
-
-        # ── 검색 결과 카드 (숨김 상태로 시작) ──
         self._search_results_card = self._make_search_results_card()
         self._search_results_card.setVisible(False)
         layout.addWidget(self._search_results_card)
 
-        # ── Stat cards ──
-        cards_row = QHBoxLayout()
-        cards_row.setSpacing(16)
+        layout.addWidget(self._make_ask_card())
 
-        self.card_total   = StatCard("전체 문서",    "📄", "stat_icon_blue",   "#60a5fa")
-        self.card_indexed = StatCard("인덱싱 완료", "✓",  "stat_icon_green",  "#4ade80")
-        self.card_pending = StatCard("처리 대기",   "⏳", "stat_icon_yellow", "#facc15")
-        self.card_failed  = StatCard("실패",        "✕",  "stat_icon_red",    "#f87171")
+        stats = QGridLayout()
+        stats.setSpacing(16)
+        self.card_total   = StatTile("전체 문서", dark=True)
+        self.card_indexed = StatTile("검색 준비 완료", dot="#4F7A3A")
+        self.card_pending = StatTile("처리 중",       dot="#C28A2C")
+        self.card_failed  = StatTile("실패",          dot="#B4442E")
+        for i, tile in enumerate([self.card_total, self.card_indexed, self.card_pending, self.card_failed]):
+            stats.addWidget(tile, 0, i)
+        layout.addLayout(stats)
 
-        for card in [self.card_total, self.card_indexed, self.card_pending, self.card_failed]:
-            card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-            card.setFixedHeight(130)
-            cards_row.addWidget(card)
-        layout.addLayout(cards_row)
-
-        # ── Quick actions ──
-        layout.addWidget(self._make_actions_card())
-
-        # ── Bottom row: pipeline + recent ──
-        bottom_row = QHBoxLayout()
-        bottom_row.setSpacing(16)
-        self.pipeline_card = self._make_pipeline_card()
-        self.recent_card   = self._make_recent_card()
-        bottom_row.addWidget(self.pipeline_card, 4)
-        bottom_row.addWidget(self.recent_card,   6)
-        layout.addLayout(bottom_row)
+        bottom = QHBoxLayout()
+        bottom.setSpacing(20)
+        bottom.addWidget(self._make_actions_card(), 4)
+        bottom.addWidget(self._make_recent_card(), 6)
+        layout.addLayout(bottom)
         layout.addStretch()
 
-    # ── 섹션 위젯 생성 ────────────────────────────────────────────────────────
+        # ── 오른쪽: 주요 연락처 (PLAN_14) ──
+        side = QWidget()
+        side.setFixedWidth(340)
+        side_layout = QVBoxLayout(side)
+        side_layout.setContentsMargins(12, 16, 32, 32)
+        self.contact_panel = ContactPanel()
+        side_layout.addWidget(self.contact_panel)
+        outer.addWidget(side)
 
-    def _make_welcome_banner(self) -> QWidget:
-        banner = QWidget()
-        banner.setObjectName("section_card")
-        banner.setStyleSheet(
-            "#section_card {"
-            "  background: qlineargradient(x1:0, y1:0, x2:1, y2:1,"
-            "    stop:0 #F0EBE0, stop:0.6 #EDE8DC, stop:1 #E8DFD0);"
-            "  border: 1px solid #D4C9B5;"
-            "  border-radius: 14px;"
-            "}"
-        )
-        layout = QHBoxLayout(banner)
-        layout.setContentsMargins(24, 20, 24, 20)
-        layout.setSpacing(0)
+    # ── 섹션 ────────────────────────────────────────────────────────────────
 
-        text_col = QVBoxLayout()
-        text_col.setSpacing(6)
-        title = QLabel("DocuSearch AI")
-        title.setStyleSheet(
-            "color: #3D3530; font-size: 22px; font-weight: bold;"
-            "background: transparent; letter-spacing: -0.5px;"
-        )
-        sub = QLabel("모든 문서는 로컬에서만 처리됩니다 — 인터넷 연결 없이 완전히 오프라인으로 동작합니다")
-        sub.setStyleSheet("color: #9A8E84; font-size: 12px; background: transparent;")
-        sub.setWordWrap(True)
-        text_col.addWidget(title)
-        text_col.addWidget(sub)
-        layout.addLayout(text_col, stretch=1)
+    def _make_ask_card(self) -> QWidget:
+        card = _card()
+        v = QVBoxLayout(card)
+        v.setContentsMargins(26, 22, 26, 22)
+        v.setSpacing(14)
 
-        privacy = QLabel("🔒  100% Local")
-        privacy.setStyleSheet(
-            "background: #E8F5EE; color: #2d8a50; border-radius: 20px;"
-            "padding: 6px 14px; font-size: 11px; font-weight: bold; border: 1px solid #C0E4CE;"
-        )
-        layout.addWidget(privacy)
-        return banner
+        head = QHBoxLayout()
+        head.setSpacing(8)
+        spark = QLabel()
+        spark.setPixmap(icons.pixmap("sparkle", _ACCENT, 18))
+        head.addWidget(spark)
+        t = QLabel("AI에게 묻기")
+        t.setStyleSheet(f"color: {_ACCENT}; font-size: 13px; font-weight: bold;")
+        head.addWidget(t)
+        head.addStretch()
+        hint = QLabel("로컬 AI가 내 문서만 근거로 답해요")
+        hint.setObjectName("card_hint")
+        head.addWidget(hint)
+        v.addLayout(head)
 
-    def _make_search_card(self) -> QWidget:
-        """파일명 검색 바 카드."""
-        card = QWidget()
-        card.setObjectName("section_card")
-        layout = QHBoxLayout(card)
-        layout.setContentsMargins(20, 14, 20, 14)
-        layout.setSpacing(12)
+        box = _card("ask_box")
+        box.setFixedHeight(60)
+        row = QHBoxLayout(box)
+        row.setContentsMargins(18, 6, 6, 6)
+        row.setSpacing(10)
+        self._ask_input = QLineEdit()
+        self._ask_input.setPlaceholderText("예: 운영체제 중간고사 범위만 정리해줘")
+        self._ask_input.returnPressed.connect(self._on_ask)
+        row.addWidget(self._ask_input, stretch=1)
+        ask_btn = QPushButton("질문하기")
+        ask_btn.setObjectName("ask_btn")
+        ask_btn.setFixedHeight(48)
+        ask_btn.setCursor(Qt.PointingHandCursor)
+        ask_btn.clicked.connect(self._on_ask)
+        row.addWidget(ask_btn)
+        v.addWidget(box)
 
-        # 돋보기 아이콘
-        icon_lbl = QLabel("🔍")
-        icon_lbl.setStyleSheet("font-size: 16px; background: transparent;")
-        layout.addWidget(icon_lbl)
-
-        # 검색 입력
-        self._search_input = QLineEdit()
-        self._search_input.setPlaceholderText("파일명으로 검색…  (예: 보고서, .pdf)")
-        self._search_input.setObjectName("search_bar")
-        self._search_input.setClearButtonEnabled(True)
-        self._search_input.textChanged.connect(self._on_search_changed)
-        layout.addWidget(self._search_input, stretch=1)
-
+        chips = QHBoxLayout()
+        chips.setSpacing(8)
+        for label, prompt in _ASK_CHIPS:
+            chip = QPushButton(label)
+            chip.setObjectName("chip_btn")
+            chip.setFixedHeight(34)
+            chip.setCursor(Qt.PointingHandCursor)
+            chip.clicked.connect(lambda _, p=prompt: self._fill_ask(p))
+            chips.addWidget(chip)
+        chips.addStretch()
+        v.addLayout(chips)
         return card
 
     def _make_search_results_card(self) -> QWidget:
-        """검색 결과 카드 (동적으로 채워짐)."""
-        card = QWidget()
-        card.setObjectName("section_card")
+        card = _card()
         v = QVBoxLayout(card)
-        v.setContentsMargins(22, 16, 22, 16)
-        v.setSpacing(12)
+        v.setContentsMargins(24, 18, 24, 14)
+        v.setSpacing(6)
 
         header = QHBoxLayout()
         self._search_result_title = QLabel("검색 결과")
         self._search_result_title.setObjectName("card_title")
         self._search_result_count = QLabel("")
-        self._search_result_count.setStyleSheet(
-            "background: #EDE8DC; color: #7A6E64; border-radius: 10px;"
-            "padding: 2px 10px; font-size: 11px; font-weight: bold; border: 1px solid #D4C9B5;"
-        )
+        self._search_result_count.setObjectName("tag_badge")
         header.addWidget(self._search_result_title)
         header.addStretch()
         header.addWidget(self._search_result_count)
         v.addLayout(header)
 
-        div = QFrame()
-        div.setObjectName("divider")
-        div.setFrameShape(QFrame.HLine)
-        v.addWidget(div)
-
         self._search_results_layout = QVBoxLayout()
-        self._search_results_layout.setSpacing(6)
+        self._search_results_layout.setSpacing(0)
         v.addLayout(self._search_results_layout)
-
         return card
 
     def _make_actions_card(self) -> QWidget:
-        card = QWidget()
-        card.setObjectName("section_card")
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(16)
+        card = _card()
+        card.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        v = QVBoxLayout(card)
+        v.setContentsMargins(22, 20, 22, 20)
+        v.setSpacing(10)
 
-        header = QHBoxLayout()
         title = QLabel("빠른 실행")
         title.setObjectName("card_title")
-        hint = QLabel("자주 사용하는 기능에 빠르게 접근합니다")
-        hint.setObjectName("card_hint")
-        header.addWidget(title)
-        header.addStretch()
-        header.addWidget(hint)
-        layout.addLayout(header)
+        v.addWidget(title)
+        v.addSpacing(4)
 
-        div = QFrame()
-        div.setObjectName("divider")
-        div.setFrameShape(QFrame.HLine)
-        layout.addWidget(div)
-
-        btn_row = QHBoxLayout()
-        btn_row.setSpacing(12)
-
-        upload_btn = QPushButton("↑   문서 업로드")
-        upload_btn.setObjectName("action_btn_primary")
-        upload_btn.setFixedHeight(42)
-        upload_btn.setCursor(Qt.PointingHandCursor)
-        upload_btn.clicked.connect(self.go_upload)
-
-        search_btn = QPushButton("🔍   검색 & Q&A")
-        search_btn.setObjectName("action_btn")
-        search_btn.setFixedHeight(42)
-        search_btn.setCursor(Qt.PointingHandCursor)
-        search_btn.clicked.connect(self.go_search)
-
-        summary_btn = QPushButton("📋   요약 생성")
-        summary_btn.setObjectName("action_btn")
-        summary_btn.setFixedHeight(42)
-        summary_btn.setCursor(Qt.PointingHandCursor)
-        summary_btn.clicked.connect(self.go_summary)
-
-        new_file_btn = QPushButton("＋   새 파일")
-        new_file_btn.setObjectName("action_btn")
-        new_file_btn.setFixedHeight(42)
-        new_file_btn.setCursor(Qt.PointingHandCursor)
-        new_file_btn.clicked.connect(self.go_new_file)
-
-        btn_row.addWidget(upload_btn)
-        btn_row.addWidget(search_btn)
-        btn_row.addWidget(summary_btn)
-        btn_row.addWidget(new_file_btn)
-        btn_row.addStretch()
-        layout.addLayout(btn_row)
-        return card
-
-    def _make_pipeline_card(self) -> QWidget:
-        card = QWidget()
-        card.setObjectName("section_card")
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(14)
-
-        title = QLabel("파이프라인 현황")
-        title.setObjectName("card_title")
-        layout.addWidget(title)
-
-        div = QFrame()
-        div.setObjectName("divider")
-        div.setFrameShape(QFrame.HLine)
-        layout.addWidget(div)
-
-        self._pipe = {}
-        rows_cfg = [
-            ("Processing", "처리 중",     "#facc15"),
-            ("Queued",     "대기 중",     "#9A8E84"),
-            ("Completed",  "완료",        "#4ade80"),
-            ("Failed",     "실패",        "#f87171"),
-        ]
-        for key, label, color in rows_cfg:
-            row = _PipelineRow(label, color)
-            layout.addWidget(row)
-            self._pipe[key] = row
-
-        layout.addStretch()
+        for icon_name, t, sub, sig in [
+            ("upload",    "문서 업로드",    "PDF · DOCX 올리고 검색 준비",      self.go_upload),
+            ("file_plus", "새 파일 만들기", "PDF · Word · PPT · Excel 등 45가지", self.go_new_file),
+            ("sparkle",   "AI 요약",        "긴 문서를 한 장으로",             self.go_summary),
+            ("search",    "검색 & Q&A",     "문서 내용으로 찾기",              self.go_search),
+        ]:
+            btn = QuickRow(icon_name, t, sub)
+            btn.clicked.connect(sig)
+            v.addWidget(btn)
+        v.addStretch()
         return card
 
     def _make_recent_card(self) -> QWidget:
-        card = QWidget()
-        card.setObjectName("section_card")
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(22, 18, 22, 18)
-        layout.setSpacing(14)
+        card = _card()
+        v = QVBoxLayout(card)
+        v.setContentsMargins(22, 20, 22, 16)
+        v.setSpacing(4)
 
         header = QHBoxLayout()
-        title = QLabel("최근 업로드")
+        title = QLabel("최근 문서")
         title.setObjectName("card_title")
-        header.addWidget(title, stretch=1)
-        layout.addLayout(header)
-
-        div = QFrame()
-        div.setObjectName("divider")
-        div.setFrameShape(QFrame.HLine)
-        layout.addWidget(div)
+        header.addWidget(title)
+        header.addStretch()
+        more = QPushButton("전체 보기")
+        more.setCursor(Qt.PointingHandCursor)
+        more.setStyleSheet(
+            f"QPushButton {{ background: transparent; border: none; color: {_ACCENT};"
+            "font-size: 13px; font-weight: bold; padding: 4px 0; }"
+            "QPushButton:hover { color: #4E3520; }"
+        )
+        more.clicked.connect(self.go_search)
+        header.addWidget(more)
+        v.addLayout(header)
 
         self.recent_list_layout = QVBoxLayout()
-        self.recent_list_layout.setSpacing(8)
-        layout.addLayout(self.recent_list_layout)
+        self.recent_list_layout.setSpacing(0)
+        v.addLayout(self.recent_list_layout)
 
-        self._empty_hint = QLabel("업로드된 문서가 없습니다")
+        self._empty_hint = QLabel("아직 올린 문서가 없어요\n빠른 실행 › 문서 업로드로 시작하세요")
         self._empty_hint.setObjectName("empty_hint")
         self._empty_hint.setAlignment(Qt.AlignCenter)
-        layout.addWidget(self._empty_hint)
-        layout.addStretch()
+        self._empty_hint.setMinimumHeight(140)
+        v.addWidget(self._empty_hint)
+        v.addStretch()
         return card
 
-    # ── 파일명 검색 ───────────────────────────────────────────────────────────
+    # ── 동작 ────────────────────────────────────────────────────────────────
 
-    def _on_search_changed(self, text: str):
-        """검색어 변경 시 실시간 결과 갱신."""
-        query = text.strip()
+    def _fill_ask(self, prompt: str):
+        self._ask_input.setText(prompt)
+        self._ask_input.setFocus()
 
-        # 검색어 없으면 결과 카드 숨김
-        if not query:
+    def _on_ask(self):
+        question = self._ask_input.text().strip()
+        if question:
+            self.ask_question.emit(question)
+            self._ask_input.clear()
+
+    def set_search(self, text: str):
+        """헤더 검색창 → 파일 이름 검색 결과 카드."""
+        self._query = text.strip()
+        if not self._query:
             self._search_results_card.setVisible(False)
             return
 
-        # DB 검색
         try:
-            results = search_documents_by_name(query)
+            results = search_documents_by_name(self._query)
         except Exception:
-            results = [
-                d for d in get_all_documents()
-                if query.lower() in d.filename.lower()
-            ]
+            results = [d for d in get_all_documents() if self._query.lower() in d.filename.lower()]
 
-        # 기존 결과 제거
-        while self._search_results_layout.count():
-            item = self._search_results_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-        count = len(results)
-        self._search_result_count.setText(f"{count}개")
-
+        _clear(self._search_results_layout)
+        self._search_result_count.setText(f"{len(results)}개")
         if not results:
-            empty = QLabel(f"'{query}'에 대한 검색 결과가 없습니다")
+            empty = QLabel(f"'{self._query}'에 해당하는 파일이 없어요")
             empty.setObjectName("empty_hint")
             empty.setAlignment(Qt.AlignCenter)
-            empty.setStyleSheet("padding: 16px 0;")
+            empty.setMinimumHeight(60)
             self._search_results_layout.addWidget(empty)
         else:
-            for doc in results[:30]:   # 최대 30개
-                date_str = doc.created_at.strftime("%m/%d %H:%M") if doc.created_at else ""
-                self._search_results_layout.addWidget(
-                    DocItemWidget(doc.filename, date_str, doc.status)
-                )
-
+            for doc in results[:30]:
+                self._search_results_layout.addWidget(_doc_item(doc))
         self._search_results_card.setVisible(True)
-
-    # ── 데이터 갱신 ───────────────────────────────────────────────────────────
 
     def refresh(self, *args):
         docs = get_all_documents()
 
-        total   = len(docs)
-        indexed = sum(1 for d in docs if d.status == "READY")
-        pending = sum(1 for d in docs if d.status in ("PROCESSING", "UPLOADED"))
-        failed  = sum(1 for d in docs if d.status == "FAILED")
+        self.card_total.set_value(len(docs))
+        self.card_indexed.set_value(sum(1 for d in docs if d.status == "READY"))
+        self.card_pending.set_value(sum(1 for d in docs if d.status in ("PROCESSING", "UPLOADED")))
+        self.card_failed.set_value(sum(1 for d in docs if d.status == "FAILED"))
 
-        self.card_total.set_value(total)
-        self.card_indexed.set_value(indexed)
-        self.card_pending.set_value(pending)
-        self.card_failed.set_value(failed)
-
-        self._pipe["Processing"].set_count(sum(1 for d in docs if d.status == "PROCESSING"))
-        self._pipe["Queued"].set_count(sum(1 for d in docs if d.status == "UPLOADED"))
-        self._pipe["Completed"].set_count(indexed)
-        self._pipe["Failed"].set_count(failed)
-
-        # clear recent list
-        while self.recent_list_layout.count():
-            item = self.recent_list_layout.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
+        _clear(self.recent_list_layout)
         recent = docs[:5]
-        self._empty_hint.setVisible(len(recent) == 0)
-
+        self._empty_hint.setVisible(not recent)
         for doc in recent:
-            date_str = doc.created_at.strftime("%m/%d %H:%M") if doc.created_at else ""
-            self.recent_list_layout.addWidget(
-                DocItemWidget(doc.filename, date_str, doc.status)
-            )
+            self.recent_list_layout.addWidget(_doc_item(doc))
 
-        # 검색 결과도 갱신 (입력 중이면)
-        current_query = self._search_input.text().strip()
-        if current_query:
-            self._on_search_changed(current_query)
+        if self._query:
+            self.set_search(self._query)

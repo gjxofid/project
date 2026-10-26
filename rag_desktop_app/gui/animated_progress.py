@@ -124,10 +124,10 @@ class SmoothProgressBar(QWidget):
         # 트랙
         track_path = QPainterPath()
         track_path.addRoundedRect(0.0, 0.0, w, h, radius, radius)
-        p.fillPath(track_path, QColor("#1e2028"))
+        p.fillPath(track_path, QColor("#EFE2CF"))
 
         # 얇은 내측 테두리
-        pen = QPen(QColor("#272b38"))
+        pen = QPen(QColor("#E6DCCD"))
         pen.setWidth(1)
         p.setPen(pen)
         p.drawPath(track_path)
@@ -140,9 +140,9 @@ class SmoothProgressBar(QWidget):
             travel = w + band_w
             x_start = self._shimmer_pos / 1.4 * travel - band_w
             grad = QLinearGradient(x_start, 0.0, x_start + band_w, 0.0)
-            grad.setColorAt(0.00, QColor(124, 106, 247, 0))
-            grad.setColorAt(0.50, QColor(124, 106, 247, 230))
-            grad.setColorAt(1.00, QColor(94, 234, 212, 0))
+            grad.setColorAt(0.00, QColor(122, 85, 52, 0))
+            grad.setColorAt(0.50, QColor(122, 85, 52, 230))
+            grad.setColorAt(1.00, QColor(160, 122, 80, 0))
             p.fillRect(int(x_start), 0, int(band_w) + 1, int(h), QBrush(grad))
         else:
             fill_w = w * (self._value / 100.0)
@@ -150,8 +150,8 @@ class SmoothProgressBar(QWidget):
                 fill_path = QPainterPath()
                 fill_path.addRoundedRect(0.0, 0.0, fill_w, h, radius, radius)
                 grad = QLinearGradient(0.0, 0.0, w, 0.0)
-                grad.setColorAt(0.0, QColor("#7c6af7"))
-                grad.setColorAt(1.0, QColor("#5eead4"))
+                grad.setColorAt(0.0, QColor("#7A5534"))
+                grad.setColorAt(1.0, QColor("#A07A50"))
                 p.fillPath(fill_path, QBrush(grad))
 
 
@@ -277,7 +277,7 @@ class ShimmerLine(QWidget):
         radius = h / 2.0
         path = QPainterPath()
         path.addRoundedRect(0.0, 0.0, w, h, radius, radius)
-        p.fillPath(path, QColor("#1e2028"))
+        p.fillPath(path, QColor("#FAF5EC"))
         p.setClipPath(path)
         band_w = max(40.0, w * 0.30)
         travel = w + band_w
@@ -306,8 +306,8 @@ class ProcessingCard(QWidget):
         self.setObjectName("processing_card")
         self.setStyleSheet(
             "#processing_card {"
-            "  background-color: #1a1c20;"
-            "  border: 1px solid #272b38;"
+            "  background-color: #FFFCF7;"
+            "  border: 1px solid #E6DCCD;"
             "  border-radius: 14px;"
             "}"
         )
@@ -334,13 +334,13 @@ class ProcessingCard(QWidget):
 
         self.name_lbl = QLabel("처리 중…")
         self.name_lbl.setStyleSheet(
-            "color: #e8eaf0; font-size: 13px; font-weight: bold; background: transparent;"
+            "color: #2B231F; font-size: 13px; font-weight: bold; background: transparent;"
         )
         text_col.addWidget(self.name_lbl)
 
         self.stage_lbl = QLabel("준비 중")
         self.stage_lbl.setStyleSheet(
-            "color: #8b92a5; font-size: 11px; background: transparent;"
+            "color: #7D6F65; font-size: 11px; background: transparent;"
         )
         text_col.addWidget(self.stage_lbl)
         header.addLayout(text_col, stretch=1)
@@ -349,7 +349,7 @@ class ProcessingCard(QWidget):
         self.percent_lbl = CountUpLabel(self, suffix="%", duration_ms=320)
         self.percent_lbl.setFixedWidth(54)
         self.percent_lbl.setStyleSheet(
-            "color: #7c6af7; font-size: 13px; font-weight: bold; background: transparent;"
+            "color: #7A5534; font-size: 13px; font-weight: bold; background: transparent;"
         )
         header.addWidget(self.percent_lbl)
 
@@ -419,7 +419,7 @@ class ProcessingCard(QWidget):
         clip = msg if len(msg) <= 80 else msg[:78] + "…"
         self.stage_lbl.setText(f"{STAGE_META['error'][1]}: {clip}")
         self.stage_lbl.setStyleSheet(
-            "color: #f87171; font-size: 11px; background: transparent;"
+            "color: #B4442E; font-size: 11px; background: transparent;"
         )
         self.bar.set_indeterminate(False)
         self._auto_close_timer.start(3800)
@@ -428,7 +428,7 @@ class ProcessingCard(QWidget):
     def _show_with_fade(self):
         # 에러 재사용 대비 스타일 복원
         self.stage_lbl.setStyleSheet(
-            "color: #8b92a5; font-size: 11px; background: transparent;"
+            "color: #7D6F65; font-size: 11px; background: transparent;"
         )
         self._fading_out = False
         self.setVisible(True)

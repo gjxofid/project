@@ -31,12 +31,12 @@ class _CandidateCard(QPushButton):
         self.setStyleSheet(
             "QPushButton {"
             "  text-align: left; padding: 12px 16px;"
-            "  background: #F5F0E8; color: #3D3530;"
-            "  border: 1px solid #D4C9B5; border-radius: 10px;"
+            "  background: #FAF5EC; color: #2B231F;"
+            "  border: 1px solid #E0D4C2; border-radius: 10px;"
             "  font-size: 13px;"
             "}"
             "QPushButton:hover {"
-            "  background: #EDE8DC; border-color: #8B7355;"
+            "  background: #FFFCF7; border-color: #7A5534;"
             "}"
         )
 
@@ -73,18 +73,18 @@ class CandidateDialog(QDialog):
 
         title = QLabel("어느 해석이 맞나요?")
         title.setStyleSheet(
-            "font-size: 14px; font-weight: bold; color: #3D3530; background: transparent;"
+            "font-size: 14px; font-weight: bold; color: #2B231F; background: transparent;"
         )
         root.addWidget(title)
 
         sub = QLabel(f'원 질문: "{self._original_query}"')
         sub.setWordWrap(True)
-        sub.setStyleSheet("color: #8B7355; font-size: 11px; background: transparent;")
+        sub.setStyleSheet("color: #7A5534; font-size: 11px; background: transparent;")
         root.addWidget(sub)
 
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet("background: #D4C9B5; max-height: 1px; border: none;")
+        line.setStyleSheet("background: #E0D4C2; max-height: 1px; border: none;")
         root.addWidget(line)
 
         # 후보 카드
@@ -101,10 +101,10 @@ class CandidateDialog(QDialog):
         keep_btn.setCursor(QCursor(Qt.PointingHandCursor))
         keep_btn.setMinimumHeight(36)
         keep_btn.setStyleSheet(
-            "QPushButton { background: #FDFBF7; color: #3D3530;"
-            "  border: 1px solid #D4C9B5; border-radius: 8px;"
+            "QPushButton { background: #FAF5EC; color: #2B231F;"
+            "  border: 1px solid #E0D4C2; border-radius: 8px;"
             "  font-size: 12px; padding: 6px 14px; }"
-            "QPushButton:hover { background: #F5F0E8; border-color: #8B7355; }"
+            "QPushButton:hover { background: #FAF5EC; border-color: #7A5534; }"
         )
         keep_btn.clicked.connect(self._on_keep_original)
         bottom.addWidget(keep_btn)
@@ -115,9 +115,9 @@ class CandidateDialog(QDialog):
         cancel_btn.setCursor(QCursor(Qt.PointingHandCursor))
         cancel_btn.setMinimumHeight(36)
         cancel_btn.setStyleSheet(
-            "QPushButton { background: transparent; color: #9A8E84;"
+            "QPushButton { background: transparent; color: #7D6F65;"
             "  border: none; font-size: 12px; padding: 6px 14px; }"
-            "QPushButton:hover { color: #6B5E50; }"
+            "QPushButton:hover { color: #5C4F46; }"
         )
         cancel_btn.clicked.connect(self.reject)
         bottom.addWidget(cancel_btn)

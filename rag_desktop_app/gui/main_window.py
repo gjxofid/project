@@ -1,10 +1,13 @@
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
-    QStackedWidget, QLabel, QPushButton, QFrame,
+    QStackedWidget, QLabel, QPushButton,
     QLineEdit, QSizePolicy
 )
+from datetime import datetime
+
 from PySide6.QtCore import Qt
 
+from gui import icons
 from gui.upload_widget import UploadWidget
 from gui.document_list_widget import DocumentListWidget
 from gui.search_widget import SearchWidget
@@ -18,32 +21,40 @@ from gui.file_creator_widget import FileCreatorWidget
 
 
 NAV_ITEMS = [
-    ("대시보드",   "⊞",  "dashboard"),
-    ("업로드",     "↑",  "upload"),
-    ("새 파일",    "＋", "new_file"),
-    ("문서",       "≡",  "documents"),
-    ("검색 & Q&A", "🔍", "search"),
-    ("요약",       "📋", "summary"),
-    ("카테고리",   "🏷",  "categories"),
-    ("드라이브",   "💾", "drives"),
+    ("대시보드",   "dashboard", "dashboard"),
+    ("업로드",     "upload",    "upload"),
+    ("새 파일",    "file_plus", "new_file"),
+    ("문서",       "files",     "documents"),
+    ("검색 && Q&&A", "search",  "search"),
+    ("AI 요약",    "sparkle",   "summary"),
+    ("카테고리",   "tag",       "categories"),
+    ("드라이브",   "drive",     "drives"),
 ]
 
 NAV_BOTTOM = [
-    ("설정",   "⚙",  "settings"),
-    ("도움말", "?",  None),
+    ("설정",   "settings", "settings"),
+    ("도움말", "help",     None),
 ]
+
+_NAV_COLOR = "#E3D7C6"
+_NAV_COLOR_ACTIVE = "#FFF6EA"
+_WEEKDAYS = "월화수목금토일"
 
 
 class NavButton(QPushButton):
-    def __init__(self, icon: str, label: str):
-        super().__init__(f"  {icon}   {label}")
+    def __init__(self, icon_name: str, label: str):
+        super().__init__(f"  {label}")
+        self._icon_name = icon_name
         self.setObjectName("nav_btn")
-        self.setFixedHeight(38)
+        self.setIcon(icons.icon(icon_name, _NAV_COLOR))
+        self.setIconSize(icons.icon_size(18))
+        self.setFixedHeight(42)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setCursor(Qt.PointingHandCursor)
 
     def set_active(self, active: bool):
         self.setObjectName("nav_btn_active" if active else "nav_btn")
+        self.setIcon(icons.icon(self._icon_name, _NAV_COLOR_ACTIVE if active else _NAV_COLOR))
         self.style().unpolish(self)
         self.style().polish(self)
 
@@ -67,18 +78,21 @@ class MainWindow(QMainWindow):
         # ── 사이드바 ──
         sidebar = QWidget()
         sidebar.setObjectName("sidebar")
-        sidebar.setFixedWidth(226)
+        sidebar.setAttribute(Qt.WA_StyledBackground, True)
+        sidebar.setFixedWidth(248)
         sb_layout = QVBoxLayout(sidebar)
-        sb_layout.setContentsMargins(14, 22, 14, 18)
-        sb_layout.setSpacing(2)
+        sb_layout.setContentsMargins(16, 26, 16, 20)
+        sb_layout.setSpacing(4)
 
         # 로고
         logo_row = QHBoxLayout()
+        logo_row.setContentsMargins(8, 0, 0, 0)
         logo_row.setSpacing(12)
 
         logo_box = QWidget()
         logo_box.setObjectName("logo_box")
-        logo_box.setFixedSize(36, 36)
+        logo_box.setAttribute(Qt.WA_StyledBackground, True)
+        logo_box.setFixedSize(38, 38)
         logo_inner = QHBoxLayout(logo_box)
         logo_inner.setContentsMargins(0, 0, 0, 0)
         logo_lbl = QLabel("S")
@@ -88,62 +102,51 @@ class MainWindow(QMainWindow):
         logo_row.addWidget(logo_box)
 
         name_col = QVBoxLayout()
-        name_col.setSpacing(1)
+        name_col.setSpacing(2)
         app_name = QLabel("SecondMind")
         app_name.setObjectName("app_name")
-        app_sub = QLabel("Local RAG System")
+        app_sub = QLabel("로컬 AI 문서 비서")
         app_sub.setObjectName("app_sub")
         name_col.addWidget(app_name)
         name_col.addWidget(app_sub)
         logo_row.addLayout(name_col)
         logo_row.addStretch()
         sb_layout.addLayout(logo_row)
-        sb_layout.addSpacing(22)
+        sb_layout.addSpacing(26)
 
-        # MAIN section
-        main_label = QLabel("MAIN")
+        main_label = QLabel("메뉴")
         main_label.setObjectName("section_label")
         sb_layout.addWidget(main_label)
-        sb_layout.addSpacing(6)
+        sb_layout.addSpacing(4)
 
-        for label, icon, key in NAV_ITEMS:
-            btn = NavButton(icon, label)
+        for label, icon_name, key in NAV_ITEMS:
+            btn = NavButton(icon_name, label)
             btn.clicked.connect(lambda _, k=key: self._navigate(k))
             self._nav_buttons[key] = btn
             sb_layout.addWidget(btn)
 
         sb_layout.addStretch()
 
-        # divider
-        div = QFrame()
-        div.setObjectName("divider")
-        div.setFrameShape(QFrame.HLine)
-        div.setStyleSheet("background-color: #E0D8C8; max-height: 1px;")
-        sb_layout.addWidget(div)
-        sb_layout.addSpacing(10)
-
-        # SUPPORT section
-        support_label = QLabel("SUPPORT")
-        support_label.setObjectName("section_label")
-        sb_layout.addWidget(support_label)
-        sb_layout.addSpacing(6)
-
-        for label, icon, key in NAV_BOTTOM:
-            btn = NavButton(icon, label)
+        for label, icon_name, key in NAV_BOTTOM:
+            btn = NavButton(icon_name, label)
             if key:
                 btn.clicked.connect(lambda _, k=key: self._navigate(k))
                 self._nav_buttons[key] = btn
             sb_layout.addWidget(btn)
 
-        # local badge at bottom
-        sb_layout.addSpacing(14)
-        local_badge = QLabel("🔒  Offline · Private")
-        local_badge.setAlignment(Qt.AlignCenter)
-        local_badge.setStyleSheet(
-            "color: #9A8E84; font-size: 10px; background: transparent;"
-            "letter-spacing: 0.5px;"
-        )
-        sb_layout.addWidget(local_badge)
+        # 오프라인 배지
+        sb_layout.addSpacing(12)
+        badge = QWidget()
+        badge.setObjectName("privacy_badge")
+        badge.setAttribute(Qt.WA_StyledBackground, True)
+        badge_row = QHBoxLayout(badge)
+        badge_row.setContentsMargins(12, 10, 12, 10)
+        badge_row.setSpacing(10)
+        lock = QLabel()
+        lock.setPixmap(icons.pixmap("lock", "#D7E8C8", 16))
+        badge_row.addWidget(lock)
+        badge_row.addWidget(QLabel("100% 오프라인 · 내 컴퓨터에서만"), stretch=1)
+        sb_layout.addWidget(badge)
 
         root_layout.addWidget(sidebar)
 
@@ -192,6 +195,7 @@ class MainWindow(QMainWindow):
         self.dashboard.go_search.connect(lambda: self._navigate("search"))
         self.dashboard.go_summary.connect(lambda: self._navigate("summary"))
         self.dashboard.go_new_file.connect(lambda: self._navigate("new_file"))
+        self.dashboard.ask_question.connect(self._ask_ai)
         self.dashboard.contact_panel.status_updated.connect(self.set_status)
         self.new_file_page.status_updated.connect(self.set_status)
 
@@ -212,30 +216,50 @@ class MainWindow(QMainWindow):
     def _make_header(self) -> QWidget:
         bar = QWidget()
         bar.setObjectName("header_bar")
-        bar.setFixedHeight(62)
+        bar.setFixedHeight(96)
         layout = QHBoxLayout(bar)
-        layout.setContentsMargins(28, 0, 24, 0)
-        layout.setSpacing(16)
+        layout.setContentsMargins(32, 20, 32, 8)
+        layout.setSpacing(14)
 
         title_col = QVBoxLayout()
-        title_col.setSpacing(2)
+        title_col.setSpacing(4)
+        self.header_subtitle = QLabel("")
+        self.header_subtitle.setObjectName("page_subtitle")
         self.header_title = QLabel("대시보드")
         self.header_title.setObjectName("page_title")
-        self.header_subtitle = QLabel("문서 검색 플랫폼 현황을 한눈에 확인합니다")
-        self.header_subtitle.setObjectName("page_subtitle")
-        title_col.addWidget(self.header_title)
         title_col.addWidget(self.header_subtitle)
+        title_col.addWidget(self.header_title)
         layout.addLayout(title_col, stretch=1)
 
-        search = QLineEdit()
-        search.setObjectName("search_bar")
-        search.setPlaceholderText("문서 검색...")
-        search.setFixedHeight(36)
-        layout.addWidget(search)
+        # 파일 이름 검색 (대시보드 검색 결과로 연결)
+        pill = QWidget()
+        pill.setObjectName("search_pill")
+        pill.setAttribute(Qt.WA_StyledBackground, True)
+        pill.setFixedSize(320, 44)
+        pill_row = QHBoxLayout(pill)
+        pill_row.setContentsMargins(16, 0, 16, 0)
+        pill_row.setSpacing(10)
+        glass = QLabel()
+        glass.setPixmap(icons.pixmap("search", "#6B5E55", 18))
+        pill_row.addWidget(glass)
+        self.header_search = QLineEdit()
+        self.header_search.setPlaceholderText("파일 이름으로 검색")
+        self.header_search.setClearButtonEnabled(True)
+        self.header_search.textChanged.connect(self._on_header_search)
+        pill_row.addWidget(self.header_search, stretch=1)
+        layout.addWidget(pill)
 
-        self.status_lbl = QLabel("준비")
+        new_btn = QPushButton("  새 파일")
+        new_btn.setObjectName("pill_primary")
+        new_btn.setIcon(icons.icon("plus", "#FFFFFF"))
+        new_btn.setFixedHeight(44)
+        new_btn.setCursor(Qt.PointingHandCursor)
+        new_btn.clicked.connect(lambda: self._navigate("new_file"))
+        layout.addWidget(new_btn)
+
+        self.status_lbl = QLabel("")
         self.status_lbl.setStyleSheet(
-            "color: #9A8E84; font-size: 11px; background: transparent; min-width: 60px;"
+            "color: #6B5E55; font-size: 12px; background: transparent; min-width: 60px;"
         )
         layout.addWidget(self.status_lbl)
 
@@ -253,7 +277,7 @@ class MainWindow(QMainWindow):
 
         sep = QLabel("처리 목록")
         sep.setStyleSheet(
-            "color: #7A6E64; font-size: 13px; font-weight: bold; background: transparent;"
+            "color: #6B5E55; font-size: 13px; font-weight: bold; background: transparent;"
         )
         layout.addWidget(sep)
 
@@ -281,20 +305,20 @@ class MainWindow(QMainWindow):
         self.qa_widget = QAWidget()
 
         from PySide6.QtWidgets import QTabWidget
-        tabs = QTabWidget()
-        tabs.setDocumentMode(True)
-        tabs.addTab(self.search_widget, "  검색  ")
-        tabs.addTab(self.qa_widget,     "  Q&A  ")
-        layout.addWidget(tabs, stretch=1)
+        self.search_tabs = QTabWidget()
+        self.search_tabs.setDocumentMode(True)
+        self.search_tabs.addTab(self.search_widget, "  검색  ")
+        self.search_tabs.addTab(self.qa_widget,     "  Q&&A  ")
+        layout.addWidget(self.search_tabs, stretch=1)
 
         return page
 
     PAGE_META = {
-        "dashboard":  (0, "대시보드",   "문서 검색 플랫폼 현황을 한눈에 확인합니다"),
+        "dashboard":  (0, "오늘은 어떤 문서를 살펴볼까요?", ""),
         "upload":     (1, "업로드",     "PDF · DOCX 파일을 업로드하고 처리 상태를 확인합니다"),
         "documents":  (2, "문서",       "등록된 모든 문서 목록"),
         "search":     (3, "검색 & Q&A", "문서를 검색하거나 AI에게 질문하세요"),
-        "summary":    (4, "요약",       "문서 전체를 AI가 자동으로 요약합니다"),
+        "summary":    (4, "AI 요약",    "문서 전체를 AI가 자동으로 요약합니다"),
         "categories": (5, "카테고리",   "카테고리를 관리하고 문서를 분류합니다"),
         "drives":     (6, "드라이브",   "USB · 외장 드라이브 — 가져오기 / 내보내기"),
         "settings":   (7, "설정",       "모델 및 검색 파라미터를 설정합니다"),
@@ -306,12 +330,25 @@ class MainWindow(QMainWindow):
             btn.set_active(k == key)
 
         idx, title, subtitle = self.PAGE_META[key]
+        if key == "dashboard":
+            now = datetime.now()
+            subtitle = f"{now.month}월 {now.day}일 {_WEEKDAYS[now.weekday()]}요일"
         self.stack.setCurrentIndex(idx)
         self.header_title.setText(title)
         self.header_subtitle.setText(subtitle)
 
         if key == "dashboard":
             self.dashboard.refresh()
+
+    def _on_header_search(self, text: str):
+        if text.strip() and self.stack.currentIndex() != 0:
+            self._navigate("dashboard")
+        self.dashboard.set_search(text)
+
+    def _ask_ai(self, question: str):
+        self._navigate("search")
+        self.search_tabs.setCurrentWidget(self.qa_widget)
+        self.qa_widget.ask(question)
 
     def _on_doc_event(self, *args):
         self.dashboard.refresh()

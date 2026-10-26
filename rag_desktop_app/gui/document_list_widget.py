@@ -11,15 +11,15 @@ import os
 
 # 상태 → (한국어 레이블, 색상, 배경색)
 STATUS_INFO = {
-    "READY":      ("● 인덱싱 완료", "#4ade80", "#0a1f12"),
-    "PROCESSING": ("● 처리 중",     "#facc15", "#1a1500"),
-    "FAILED":     ("● 실패",        "#f87171", "#1a0808"),
-    "UPLOADED":   ("● 대기 중",     "#8b92a5", "#1a1c22"),
+    "READY":      ("● 인덱싱 완료", "#4F7A3A", "#E7F0DD"),
+    "PROCESSING": ("● 처리 중",     "#C28A2C", "#F7EBD3"),
+    "FAILED":     ("● 실패",        "#B4442E", "#F6E3DC"),
+    "UPLOADED":   ("● 대기 중",     "#7D6F65", "#FFFCF7"),
 }
 
 FILE_TYPE_STYLE = (
-    "background: #1e2340; color: #7c6af7; font-size: 9px; font-weight: bold;"
-    "border-radius: 7px; border: 1px solid #2d3260;"
+    "background: #EFE2CF; color: #7A5534; font-size: 9px; font-weight: bold;"
+    "border-radius: 7px; border: 1px solid #E0D4C2;"
 )
 
 
@@ -37,10 +37,8 @@ class DocumentRow(QWidget):
         self._filename = doc.filename
         self._stored_path = getattr(doc, "stored_path", None)
         self.setFixedHeight(58)
-        self.setStyleSheet(
-            "QWidget { background: #1a1c22; border-radius: 10px; }"
-            "QWidget:hover { background: #21242e; }"
-        )
+        self.setObjectName("doc_row")
+        self.setAttribute(Qt.WA_StyledBackground, True)
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(14, 0, 10, 0)
@@ -61,7 +59,7 @@ class DocumentRow(QWidget):
         name = doc.filename if len(doc.filename) <= 38 else doc.filename[:36] + "…"
         name_lbl = QLabel(name)
         name_lbl.setStyleSheet(
-            "color: #e8eaf0; font-size: 13px; font-weight: bold; background: transparent;"
+            "color: #2B231F; font-size: 13px; font-weight: bold; background: transparent;"
         )
         center.addWidget(name_lbl)
 
@@ -86,24 +84,27 @@ class DocumentRow(QWidget):
 
         # 청크 수
         chunk_lbl = QLabel(f"{doc.chunk_count} 청크")
-        chunk_lbl.setStyleSheet("color: #4b5263; font-size: 11px; background: transparent;")
+        chunk_lbl.setStyleSheet("color: #7D6F65; font-size: 11px; background: transparent;")
         layout.addWidget(chunk_lbl)
 
         # 상태 배지
-        label, color, bg = STATUS_INFO.get(doc.status, ("● 알 수 없음", "#4b5263", "#1a1c22"))
+        label, color, bg = STATUS_INFO.get(doc.status, ("● 알 수 없음", "#7D6F65", "#FFFCF7"))
         status_lbl = QLabel(label)
+        status_lbl.setFixedHeight(24)
         status_lbl.setStyleSheet(
-            f"color: {color}; background: {bg}; border-radius: 10px;"
-            "padding: 3px 10px; font-size: 11px; font-weight: bold;"
+            f"color: {color}; background: {bg}; border-radius: 12px;"
+            "padding: 0px 10px; font-size: 12px; font-weight: bold;"
         )
-        layout.addWidget(status_lbl)
+        layout.addWidget(status_lbl, alignment=Qt.AlignVCenter)
 
         # 컨텍스트 메뉴 버튼
-        more_btn = QPushButton("⋮")
-        more_btn.setFixedSize(28, 28)
+        more_btn = QPushButton("···")
+        more_btn.setFixedSize(32, 32)
+        more_btn.setToolTip("더 보기")
         more_btn.setStyleSheet(
-            "background: #25272f; color: #8b92a5; border: 1px solid #363d52;"
-            "border-radius: 6px; font-size: 16px;"
+            "QPushButton { background: #FAF5EC; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "border-radius: 16px; font-size: 14px; font-weight: bold; padding: 0px; }"
+            "QPushButton:hover { background: #EFE2CF; }"
         )
         more_btn.setCursor(Qt.PointingHandCursor)
         more_btn.clicked.connect(self._show_menu)
@@ -112,9 +113,9 @@ class DocumentRow(QWidget):
     def _show_menu(self):
         menu = QMenu(self)
         menu.setStyleSheet(
-            "QMenu { background: #1e2028; border: 1px solid #363d52; border-radius: 8px; padding: 4px; }"
-            "QMenu::item { color: #e8eaf0; padding: 7px 18px; border-radius: 6px; font-size: 13px; }"
-            "QMenu::item:selected { background: #7c6af7; }"
+            "QMenu { background: #FAF5EC; border: 1px solid #E0D4C2; border-radius: 8px; padding: 4px; }"
+            "QMenu::item { color: #2B231F; padding: 7px 18px; border-radius: 6px; font-size: 13px; }"
+            "QMenu::item:selected { background: #7A5534; }"
         )
         open_action   = menu.addAction("📂  원본 파일 열기")
         export_action = menu.addAction("💾  파일 내보내기")
@@ -175,7 +176,7 @@ class DocumentListWidget(QWidget):
             empty = QLabel("업로드된 문서가 없습니다")
             empty.setAlignment(Qt.AlignCenter)
             empty.setStyleSheet(
-                "color: #4b5263; font-size: 13px; background: transparent; padding: 40px 0;"
+                "color: #7D6F65; font-size: 13px; background: transparent; padding: 40px 0;"
             )
             self._list_layout.insertWidget(0, empty)
             return
@@ -284,12 +285,12 @@ class DocumentListWidget(QWidget):
         dlg.setWindowTitle(f"카테고리 할당 — {doc_name[:30]}")
         dlg.setMinimumWidth(280)
         dlg.setStyleSheet(
-            "QDialog { background: #1a1c22; }"
-            "QLabel { color: #e8eaf0; background: transparent; }"
-            "QCheckBox { color: #e8eaf0; font-size: 13px; background: transparent; padding: 4px 0; }"
-            "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #363d52;"
-            "  border-radius: 4px; background: #25272f; }"
-            "QCheckBox::indicator:checked { background: #7c6af7; border-color: #7c6af7; }"
+            "QDialog { background: #FFFCF7; }"
+            "QLabel { color: #2B231F; background: transparent; }"
+            "QCheckBox { color: #2B231F; font-size: 13px; background: transparent; padding: 4px 0; }"
+            "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #E0D4C2;"
+            "  border-radius: 4px; background: #FAF5EC; }"
+            "QCheckBox::indicator:checked { background: #7A5534; border-color: #7A5534; }"
         )
         layout = QVBoxLayout(dlg)
         layout.setContentsMargins(20, 18, 20, 16)
@@ -302,9 +303,9 @@ class DocumentListWidget(QWidget):
             # 카테고리 색상 도트
             cb.setStyleSheet(
                 f"QCheckBox {{ color: {cat.color}; font-size: 13px; background: transparent; padding: 4px 0; }}"
-                "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #363d52;"
-                "  border-radius: 4px; background: #25272f; }"
-                "QCheckBox::indicator:checked { background: #7c6af7; border-color: #7c6af7; }"
+                "QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid #E0D4C2;"
+                "  border-radius: 4px; background: #FAF5EC; }"
+                "QCheckBox::indicator:checked { background: #7A5534; border-color: #7A5534; }"
             )
             cb.setProperty("cat_id", cat.id)
             layout.addWidget(cb)

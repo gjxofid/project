@@ -36,8 +36,8 @@ DROP_ZONE_STYLE_TEMPLATE = """
 """
 
 # 상태 → 색상
-_COLORS_DEFAULT = {"bg": QColor("#EDE8DC"), "border": QColor("#D4C9B5")}
-_COLORS_HOVER = {"bg": QColor("#E8DFD0"), "border": QColor("#8B7355")}
+_COLORS_DEFAULT = {"bg": QColor("#FFFCF7"), "border": QColor("#E0D4C2")}
+_COLORS_HOVER = {"bg": QColor("#EFE2CF"), "border": QColor("#7A5534")}
 
 
 class MoveConfirmDialog(QDialog):
@@ -48,8 +48,8 @@ class MoveConfirmDialog(QDialog):
         self.setWindowTitle("파일 이동 확인")
         self.setFixedSize(420, 230)
         self.setStyleSheet("""
-            QDialog { background: #F5F0E8; }
-            QLabel { background: transparent; color: #3D3530; }
+            QDialog { background: #FAF5EC; }
+            QLabel { background: transparent; color: #2B231F; }
             QPushButton { border-radius: 8px; padding: 9px 18px; font-size: 13px; }
         """)
 
@@ -62,7 +62,7 @@ class MoveConfirmDialog(QDialog):
         icon = QLabel("📄")
         icon.setStyleSheet("font-size: 26px; background: transparent;")
         title = QLabel("파일 이동 확인")
-        title.setStyleSheet("font-size: 16px; font-weight: bold; color: #3D3530; background: transparent;")
+        title.setStyleSheet("font-size: 16px; font-weight: bold; color: #2B231F; background: transparent;")
         icon_row.addWidget(icon)
         icon_row.addWidget(title)
         icon_row.addStretch()
@@ -70,11 +70,11 @@ class MoveConfirmDialog(QDialog):
 
         # 파일 정보
         name_lbl = QLabel(filename[:55] + "…" if len(filename) > 55 else filename)
-        name_lbl.setStyleSheet("font-size: 13px; color: #8B7355; background: transparent;")
+        name_lbl.setStyleSheet("font-size: 13px; color: #7A5534; background: transparent;")
         layout.addWidget(name_lbl)
 
         size_lbl = QLabel(f"크기: {file_size_mb:.1f} MB")
-        size_lbl.setStyleSheet("font-size: 12px; color: #7A6E64; background: transparent;")
+        size_lbl.setStyleSheet("font-size: 12px; color: #6B5E55; background: transparent;")
         layout.addWidget(size_lbl)
 
         # 안내 메시지
@@ -82,7 +82,7 @@ class MoveConfirmDialog(QDialog):
             "이 파일은 DocuSearch AI 저장소로 이동됩니다.\n"
             "원본 위치에서는 삭제됩니다."
         )
-        msg.setStyleSheet("font-size: 12px; color: #7A6E64; background: transparent;")
+        msg.setStyleSheet("font-size: 12px; color: #6B5E55; background: transparent;")
         msg.setWordWrap(True)
         layout.addWidget(msg)
 
@@ -92,7 +92,7 @@ class MoveConfirmDialog(QDialog):
 
         cancel_btn = QPushButton("취소")
         cancel_btn.setStyleSheet(
-            "background: #EDE8DC; color: #7A6E64; border: 1px solid #D4C9B5;"
+            "background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
             "border-radius: 8px; padding: 9px 18px; font-size: 13px;"
         )
         cancel_btn.setCursor(Qt.PointingHandCursor)
@@ -100,7 +100,7 @@ class MoveConfirmDialog(QDialog):
 
         ok_btn = QPushButton("이동하여 업로드")
         ok_btn.setStyleSheet(
-            "background: #8B7355; color: #fff; border-radius: 8px;"
+            "background: #7A5534; color: #fff; border-radius: 8px;"
             "padding: 9px 18px; font-size: 13px; font-weight: bold;"
         )
         ok_btn.setCursor(Qt.PointingHandCursor)
@@ -144,7 +144,7 @@ class UploadWidget(QWidget):
 
         icon = QLabel("↑")
         icon.setAlignment(Qt.AlignCenter)
-        icon.setStyleSheet("font-size: 36px; color: #9A8E84; background: transparent;")
+        icon.setStyleSheet("font-size: 36px; color: #7D6F65; background: transparent;")
         dz_layout.addWidget(icon)
 
         self.upload_btn = QPushButton("문서 업로드")
@@ -156,12 +156,12 @@ class UploadWidget(QWidget):
 
         hint = QLabel("또는 PDF · DOCX 파일을 여기에 드래그하세요")
         hint.setAlignment(Qt.AlignCenter)
-        hint.setStyleSheet("color: #9A8E84; font-size: 11px; background: transparent;")
+        hint.setStyleSheet("color: #7D6F65; font-size: 11px; background: transparent;")
         dz_layout.addWidget(hint)
 
         move_note = QLabel("업로드 시 원본 파일은 이 앱으로 이동됩니다")
         move_note.setAlignment(Qt.AlignCenter)
-        move_note.setStyleSheet("color: #B0A898; font-size: 10px; background: transparent;")
+        move_note.setStyleSheet("color: #A39586; font-size: 10px; background: transparent;")
         dz_layout.addWidget(move_note)
 
         layout.addWidget(self.drop_zone)
@@ -174,7 +174,7 @@ class UploadWidget(QWidget):
         self.queue_hint = QLabel("")
         self.queue_hint.setAlignment(Qt.AlignCenter)
         self.queue_hint.setStyleSheet(
-            "color: #9A8E84; font-size: 11px; background: transparent;"
+            "color: #7D6F65; font-size: 11px; background: transparent;"
         )
         self.queue_hint.setVisible(False)
         layout.addWidget(self.queue_hint)

@@ -72,7 +72,7 @@ class SettingsWidget(QWidget):
         self.topk_slider.setTickInterval(1)
         self.topk_lbl = QLabel("5")
         self.topk_lbl.setFixedWidth(36)
-        self.topk_lbl.setStyleSheet("color: #3D3530; font-size: 14px; font-weight: bold; background: transparent;")
+        self.topk_lbl.setStyleSheet("color: #2B231F; font-size: 14px; font-weight: bold; background: transparent;")
         self.topk_slider.valueChanged.connect(lambda v: self.topk_lbl.setText(str(v)))
         topk_row.addWidget(self.topk_slider)
         topk_row.addWidget(self.topk_lbl)
@@ -102,7 +102,7 @@ class SettingsWidget(QWidget):
 
         self.disambig_enabled = QCheckBox("짧고 모호한 질문에 해석 후보 제안")
         self.disambig_enabled.setStyleSheet(
-            "QCheckBox { color: #3D3530; font-size: 13px; background: transparent; }"
+            "QCheckBox { color: #2B231F; font-size: 13px; background: transparent; }"
         )
         disambig_layout.addWidget(self.disambig_enabled)
 
@@ -152,7 +152,7 @@ class SettingsWidget(QWidget):
         root.addLayout(btn_row)
 
         notice = QLabel("* 모델명 변경은 앱 재시작 후 적용됩니다.")
-        notice.setStyleSheet("color: #9A8E84; font-size: 12px; background: transparent;")
+        notice.setStyleSheet("color: #7D6F65; font-size: 12px; background: transparent;")
         root.addWidget(notice)
 
         scroll.setWidget(inner_widget)
@@ -160,7 +160,7 @@ class SettingsWidget(QWidget):
 
     def _label(self, text: str) -> QLabel:
         lbl = QLabel(text)
-        lbl.setStyleSheet("color: #7A6E64; font-size: 13px; background: transparent;")
+        lbl.setStyleSheet("color: #6B5E55; font-size: 13px; background: transparent;")
         return lbl
 
     def _load(self):

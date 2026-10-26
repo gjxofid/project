@@ -72,6 +72,7 @@ hiddenimports = [
     "gui.drive_widget",
     "gui.evidence_panel",
     "gui.file_creator_widget",
+    "gui.icons",
     "gui.file_selector",
     "gui.main_window",
     "gui.qa_widget",

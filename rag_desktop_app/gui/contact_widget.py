@@ -7,11 +7,13 @@
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QLineEdit,
     QListWidget, QListWidgetItem, QDialog, QFormLayout, QMenu, QMessageBox,
-    QApplication, QFrame,
+    QApplication,
 )
 from PySide6.QtCore import Qt, Signal, QUrl
 from PySide6.QtGui import QDesktopServices
 
+from gui import icons
+from gui.style import SERIF
 from schemas import ContactSchema
 from services.contact_service import (
     add_contact, update_contact, delete_contact, list_contacts, validate_contact, mailto_url,
@@ -48,7 +50,7 @@ class ContactDialog(QDialog):
         self.phone_edit.setPlaceholderText("010-1234-5678")
         for label, edit in (("이름", self.name_edit), ("메일", self.email_edit), ("전화번호", self.phone_edit)):
             lbl = QLabel(label)
-            lbl.setStyleSheet("color: #7A6E64; font-size: 12px; font-weight: bold; background: transparent;")
+            lbl.setStyleSheet("color: #6B5E55; font-size: 12px; font-weight: bold; background: transparent;")
             form.addRow(lbl, edit)
         layout.addLayout(form)
 
@@ -57,7 +59,7 @@ class ContactDialog(QDialog):
         layout.addWidget(hint)
 
         self.error_lbl = QLabel("")
-        self.error_lbl.setStyleSheet("color: #A50E0E; font-size: 12px; background: transparent;")
+        self.error_lbl.setStyleSheet("color: #8E3A26; font-size: 12px; background: transparent;")
         self.error_lbl.setVisible(False)
         layout.addWidget(self.error_lbl)
 
@@ -93,6 +95,66 @@ class ContactDialog(QDialog):
         self.accept()
 
 
+# 이름 첫 글자 동그라미 색 (배경, 글자) — 이름별로 고정
+_AVATAR_COLORS = [
+    ("#2E2622", "#FFF6EA"),
+    ("#E7F0DD", "#3B5E2B"),
+    ("#F7EBD3", "#7A4E0E"),
+    ("#F6E3DC", "#8E3A26"),
+    ("#E2E8F2", "#2D4A7A"),
+]
+
+
+class ContactRow(QWidget):
+    """연락처 한 줄 — 이니셜 · 이름/메일/번호 · 메일(또는 복사) 버튼."""
+
+    def __init__(self, contact: ContactSchema, on_action):
+        super().__init__()
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, False)
+        row = QHBoxLayout(self)
+        row.setContentsMargins(6, 10, 6, 10)
+        row.setSpacing(12)
+
+        bg, fg = _AVATAR_COLORS[sum(map(ord, contact.name)) % len(_AVATAR_COLORS)]
+        avatar = QLabel(contact.name[:1])
+        avatar.setFixedSize(40, 40)
+        avatar.setAlignment(Qt.AlignCenter)
+        avatar.setStyleSheet(
+            f"background: {bg}; color: {fg}; border-radius: 20px;"
+            f"font-family: {SERIF}; font-size: 16px; font-weight: bold;"
+        )
+        avatar.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        row.addWidget(avatar)
+
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        name = QLabel(contact.name)
+        name.setStyleSheet("font-size: 14px; font-weight: bold; background: transparent;")
+        col.addWidget(name)
+        for line in (contact.email, contact.phone):
+            if line:
+                sub = QLabel(line)
+                sub.setStyleSheet("font-size: 12px; color: #6B5E55; background: transparent;")
+                col.addWidget(sub)
+        for i in range(col.count()):
+            col.itemAt(i).widget().setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        row.addLayout(col, stretch=1)
+
+        btn = QPushButton()
+        btn.setObjectName("round_icon_btn")
+        btn.setFixedSize(40, 40)
+        btn.setCursor(Qt.PointingHandCursor)
+        if contact.email:
+            btn.setIcon(icons.icon("mail", "#7A5534"))
+            btn.setToolTip(f"{contact.email}로 메일 보내기")
+        else:
+            btn.setIcon(icons.icon("copy", "#6B5E55"))
+            btn.setToolTip("전화번호 복사")
+        btn.setIconSize(icons.icon_size(18))
+        btn.clicked.connect(lambda: on_action(contact))
+        row.addWidget(btn)
+
+
 class ContactPanel(QWidget):
     """대시보드 오른쪽 주요 연락처 패널."""
 
@@ -101,52 +163,55 @@ class ContactPanel(QWidget):
     def __init__(self):
         super().__init__()
         self.setObjectName("section_card")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         self._setup_ui()
         self.refresh()
 
     def _setup_ui(self):
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(18, 18, 18, 18)
+        layout.setContentsMargins(20, 20, 20, 16)
         layout.setSpacing(12)
 
         header = QHBoxLayout()
         title = QLabel("주요 연락처")
         title.setObjectName("card_title")
-        self.count_lbl = QLabel("0")
-        self.count_lbl.setStyleSheet(
-            "background: #FDFBF7; color: #7A6E64; border-radius: 10px;"
-            "padding: 2px 10px; font-size: 11px; font-weight: bold; border: 1px solid #D4C9B5;"
-        )
+        self.count_lbl = QLabel("0명")
+        self.count_lbl.setObjectName("tag_badge")
         header.addWidget(title)
         header.addStretch()
         header.addWidget(self.count_lbl)
         layout.addLayout(header)
 
+        pill = QWidget()
+        pill.setObjectName("search_pill")
+        pill.setAttribute(Qt.WA_StyledBackground, True)
+        pill.setFixedHeight(44)
+        pill_row = QHBoxLayout(pill)
+        pill_row.setContentsMargins(14, 0, 14, 0)
+        pill_row.setSpacing(8)
+        glass = QLabel()
+        glass.setPixmap(icons.pixmap("search", "#6B5E55", 16))
+        pill_row.addWidget(glass)
         self.search_input = QLineEdit()
-        self.search_input.setObjectName("search_bar")
-        self.search_input.setStyleSheet("min-width: 0px;")
-        self.search_input.setPlaceholderText("🔍  이름 · 메일 · 번호 검색")
+        self.search_input.setPlaceholderText("이름 · 메일 · 번호 검색")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.textChanged.connect(self.refresh)
-        layout.addWidget(self.search_input)
+        pill_row.addWidget(self.search_input, stretch=1)
+        layout.addWidget(pill)
 
-        add_btn = QPushButton("＋  새 연락처")
-        add_btn.setObjectName("action_btn_primary")
-        add_btn.setFixedHeight(38)
+        add_btn = QPushButton("  새 연락처")
+        add_btn.setObjectName("pill_primary")
+        add_btn.setIcon(icons.icon("plus", "#FFFFFF"))
+        add_btn.setFixedHeight(44)
         add_btn.setCursor(Qt.PointingHandCursor)
         add_btn.clicked.connect(self._on_add)
         layout.addWidget(add_btn)
 
-        div = QFrame()
-        div.setObjectName("divider")
-        div.setFrameShape(QFrame.HLine)
-        layout.addWidget(div)
-
         self.list = QListWidget()
+        self.list.setObjectName("contact_list")
         self.list.setCursor(Qt.PointingHandCursor)
-        self.list.setWordWrap(True)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.list.setTextElideMode(Qt.ElideRight)
+        self.list.setVerticalScrollMode(QListWidget.ScrollPerPixel)
         self.list.setContextMenuPolicy(Qt.CustomContextMenu)
         self.list.customContextMenuRequested.connect(self._on_context_menu)
         self.list.itemClicked.connect(self._on_clicked)
@@ -156,9 +221,9 @@ class ContactPanel(QWidget):
         self.empty_lbl.setObjectName("empty_hint")
         self.empty_lbl.setAlignment(Qt.AlignCenter)
         self.empty_lbl.setWordWrap(True)
-        layout.addWidget(self.empty_lbl)
+        layout.addWidget(self.empty_lbl, stretch=1)
 
-        tip = QLabel("클릭하면 메일 쓰기 · 우클릭하면 수정/삭제")
+        tip = QLabel("클릭하면 메일 앱이 열려요 · 우클릭으로 수정/삭제")
         tip.setObjectName("card_hint")
         tip.setAlignment(Qt.AlignCenter)
         layout.addWidget(tip)
@@ -175,18 +240,19 @@ class ContactPanel(QWidget):
 
         self.list.clear()
         for c in contacts:
-            lines = [c.name] + [x for x in (c.email, c.phone) if x]
-            item = QListWidgetItem("\n".join(lines))
+            item = QListWidgetItem()
             item.setData(Qt.UserRole, c)
-            item.setToolTip(f"{c.email}로 메일 보내기" if c.email else "메일 주소 없음 — 우클릭으로 번호 복사")
+            row = ContactRow(c, self._open_contact)
+            item.setSizeHint(row.sizeHint())
             self.list.addItem(item)
+            self.list.setItemWidget(item, row)
 
-        self.count_lbl.setText(str(len(contacts)))
+        self.count_lbl.setText(f"{len(contacts)}명")
         has_any = bool(contacts)
         self.list.setVisible(has_any)
         self.empty_lbl.setVisible(not has_any)
         self.empty_lbl.setText(
-            f"'{query.strip()}' 검색 결과가 없습니다" if query.strip() else "아직 연락처가 없습니다\n＋ 새 연락처로 추가하세요"
+            f"'{query.strip()}' 검색 결과가 없어요" if query.strip() else "아직 연락처가 없어요\n＋ 새 연락처로 추가하세요"
         )
 
     # ── 동작 ────────────────────────────────────────────────────────────────
@@ -198,7 +264,9 @@ class ContactPanel(QWidget):
             self.status_updated.emit(f"연락처 저장: {dlg.saved.name}")
 
     def _on_clicked(self, item: QListWidgetItem):
-        contact: ContactSchema = item.data(Qt.UserRole)
+        self._open_contact(item.data(Qt.UserRole))
+
+    def _open_contact(self, contact: ContactSchema):
         url = mailto_url(contact)
         if url:
             QDesktopServices.openUrl(QUrl(url))

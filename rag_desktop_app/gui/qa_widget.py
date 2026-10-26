@@ -2,7 +2,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit,
     QPushButton, QTextEdit, QLabel, QMessageBox, QFrame, QDialog
 )
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from typing import Optional, List
 from gui.workers import RAGWorker, DisambiguateWorker
 from gui.file_selector import FileSelector
@@ -33,15 +33,14 @@ class QAWidget(QWidget):
 
         # ── 파일 선택기 ──────────────────────────────────────────────────────
         file_sel_wrap = QWidget()
-        file_sel_wrap.setStyleSheet(
-            "background: #1e2028; border-radius: 10px; border: 1px solid #2d3260;"
-        )
+        file_sel_wrap.setObjectName("scope_box")
+        file_sel_wrap.setAttribute(Qt.WA_StyledBackground, True)
         file_sel_inner = QVBoxLayout(file_sel_wrap)
         file_sel_inner.setContentsMargins(12, 8, 12, 8)
         file_sel_inner.setSpacing(4)
 
         filter_label = QLabel("📂 질의 범위 (선택한 파일 내에서만 답변)")
-        filter_label.setStyleSheet("color: #6b7294; font-size: 10px; background: transparent;")
+        filter_label.setStyleSheet("color: #7D6F65; font-size: 10px; background: transparent;")
         file_sel_inner.addWidget(filter_label)
 
         self._file_selector = FileSelector(dark=True)
@@ -62,7 +61,7 @@ class QAWidget(QWidget):
         # 구분선
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet("background-color: #313244; max-height: 1px; border: none;")
+        line.setStyleSheet("background-color: #E6DCCD; max-height: 1px; border: none;")
         layout.addWidget(line)
 
         # ── 입력창 (하단 고정) ────────────────────────────────────────────────
@@ -82,7 +81,7 @@ class QAWidget(QWidget):
         # 범위 안내 레이블
         self._scope_lbl = QLabel("")
         self._scope_lbl.setStyleSheet(
-            "color: #6b7294; font-size: 10px; background: transparent;"
+            "color: #7D6F65; font-size: 10px; background: transparent;"
         )
         layout.addWidget(self._scope_lbl)
 
@@ -100,6 +99,11 @@ class QAWidget(QWidget):
         self._file_selector.refresh()
 
     # ── 질의 실행 ────────────────────────────────────────────────────────────
+
+    def ask(self, question: str):
+        """외부(대시보드 질문창)에서 질문을 넣고 바로 실행."""
+        self.question_input.setText(question)
+        self._do_qa()
 
     def _do_qa(self):
         question = self.question_input.text().strip()
