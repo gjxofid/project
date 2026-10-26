@@ -24,3 +24,7 @@ venv/
 # 에디터 로컬 설정 (개인 경로 포함)
 .vscode/
 rag_desktop_app/.vscode/
+
+# 참고용 스크린샷 (루트에 두는 이미지는 커밋하지 않음)
+/*.jpg
+/*.png
