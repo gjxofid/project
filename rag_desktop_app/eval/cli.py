@@ -65,7 +65,8 @@ def main(argv=None) -> int:
     p.add_argument("--baseline", default=os.path.join(_HERE, "baseline.json"))
     p.add_argument("--update-baseline", action="store_true")
     p.add_argument("--check", action="store_true")
-    p.add_argument("--top-k", type=int, default=5)
+    from config import load_settings
+    p.add_argument("--top-k", type=int, default=load_settings()["rag_top_k"])   # 앱 Q&A 와 같은 값
     args = p.parse_args(argv)
 
     gs = load_golden(args.golden)

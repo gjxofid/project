@@ -169,7 +169,7 @@ class SettingsWidget(QWidget):
         self.llm_model.setText(s.get("llm_model_name", ""))
         self.emb_model.setText(s.get("embedding_model_name", ""))
         self.max_tokens.setValue(s.get("llm_max_new_tokens", 512))
-        self.topk_slider.setValue(s.get("top_k_default", 5))
+        self.topk_slider.setValue(s.get("rag_top_k", 10))
         self.chunk_size.setValue(s.get("chunk_size", 120))
         self.chunk_overlap.setValue(s.get("chunk_overlap", 24))
         self.max_file_mb.setValue(s.get("max_file_size_mb", 50))
@@ -184,7 +184,7 @@ class SettingsWidget(QWidget):
             "llm_model_name": self.llm_model.text().strip() or "Qwen/Qwen2.5-3B-Instruct",
             "embedding_model_name": self.emb_model.text().strip() or "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "llm_max_new_tokens": self.max_tokens.value(),
-            "top_k_default": self.topk_slider.value(),
+            "rag_top_k": self.topk_slider.value(),
             "chunk_size": self.chunk_size.value(),
             "chunk_overlap": self.chunk_overlap.value(),
             "max_file_size_mb": self.max_file_mb.value(),

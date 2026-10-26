@@ -155,10 +155,12 @@ class RAGWorker(QThread):
 
     def run(self):
         try:
+            from config import load_settings
             from services.search_service import search
             from services.rag_service import answer_stream
 
-            chunks = search(self.question, doc_ids=self.doc_ids)
+            # 설정 화면 슬라이더 값 — 질문마다 읽어 바로 반영
+            chunks = search(self.question, top_k=load_settings()["rag_top_k"], doc_ids=self.doc_ids)
             gen = answer_stream(self.question, chunks)
             try:
                 while True:

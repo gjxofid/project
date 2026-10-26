@@ -54,7 +54,9 @@ _DEFAULTS = {
     "embedding_max_tokens": 128,     # 임베더 하드 한도 (검증용)
     "llm_context_budget": 6000,      # Qwen2.5-3B sweet spot (8K 중 6K 활용)
     "rag_context_reserve": 1500,     # 프롬프트 템플릿+질문+답변 슬랙
-    "top_k_default": 5,              # search_service 가 동적으로 늘림 (fallback 값)
+    # Q&A 에 넣을 검색 청크 수. 청커가 슬라이드·표를 120토큰으로 잘게 나누면서 5개로는 근거가 모자랐다.
+    # 실측 (골든셋 eval/golden_docusearch.yaml): 5개 50% → 10개 70%, 응답 중앙값 5.7s (예전 청크·5개: 60%, 5.5s)
+    "rag_top_k": 10,
     # ── PLAN_08: Counter-Question Engine (반문 엔진) ──
     "disambiguate_enabled": True,
     "disambiguate_max_tokens": 12,   # 이 sub-token 수 이하의 질문만 발동

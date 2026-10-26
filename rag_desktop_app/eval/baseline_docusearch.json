@@ -1,0 +1,12 @@
+{
+  "n": 10,
+  "n_answer_pass": 7,
+  "n_retrieval_pass": 10,
+  "n_error": 0,
+  "answer_accuracy": 0.7,
+  "retrieval_recall": 1.0,
+  "error_rate": 0.0,
+  "latency_p50_ms": 5684,
+  "latency_p95_ms": 13134,
+  "latency_avg_ms": 7364
+}
