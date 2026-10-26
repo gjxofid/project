@@ -18,7 +18,7 @@ import threading
 import time
 from typing import Iterator, Optional
 
-from config import LLM_MODEL_NAME, MODELS_DIR
+from config import LLM_MODEL_NAME, MODELS_DIR, local_first
 
 # 설정의 모델 이름 → 같은 모델의 MLX 8bit 변환본. 없는 모델은 transformers 로 돈다.
 _MLX_EQUIVALENT = {
@@ -73,7 +73,7 @@ class _MlxRunner:
                     # stderr: 번들 앱에서는 stderr 만 logs/ 파일로 남는다 (stdout 은 버려짐)
                     print(f"[LLM] 모델 로딩 중: {self._repo} (MLX)", file=sys.stderr)
                     t0 = time.perf_counter()
-                    model, tok = load(snapshot_download(self._repo, cache_dir=str(MODELS_DIR)))
+                    model, tok = load(local_first(snapshot_download, self._repo, cache_dir=str(MODELS_DIR)))
                     print(f"[LLM] 모델 로딩 완료 (MLX, {time.perf_counter() - t0:.1f}s)",
                           file=sys.stderr)
                 from mlx_lm import stream_generate
@@ -152,17 +152,15 @@ def _load_pipeline():
 
     print(f"[LLM] 모델 로딩 중: {LLM_MODEL_NAME} (device={device})")
 
-    tokenizer = AutoTokenizer.from_pretrained(
-        LLM_MODEL_NAME,
-        cache_dir=str(MODELS_DIR),
-    )
+    tokenizer = local_first(AutoTokenizer.from_pretrained, LLM_MODEL_NAME, cache_dir=str(MODELS_DIR))
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
     # float16으로 로드 — 7B 모델을 16GB M1에서 안전하게 사용하기 위한 핵심 설정
     # float32 대비 메모리 절반 (7B: ≈14GB vs ≈28GB)
     # low_cpu_mem_usage: 로딩 중 RAM 피크를 줄여 OOM 방지
-    model = AutoModelForCausalLM.from_pretrained(
+    model = local_first(
+        AutoModelForCausalLM.from_pretrained,
         LLM_MODEL_NAME,
         cache_dir=str(MODELS_DIR),
         torch_dtype=torch.float16,

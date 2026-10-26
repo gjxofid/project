@@ -56,11 +56,9 @@ def _get_tokenizer():
         return _TOKENIZER if _TOKENIZER is not False else None
     try:
         from transformers import AutoTokenizer
-        from config import EMBEDDING_MODEL_NAME, MODELS_DIR
-        _TOKENIZER = AutoTokenizer.from_pretrained(
-            EMBEDDING_MODEL_NAME,
-            cache_dir=str(MODELS_DIR),
-        )
+        from config import EMBEDDING_MODEL_NAME, MODELS_DIR, local_first
+        _TOKENIZER = local_first(AutoTokenizer.from_pretrained, EMBEDDING_MODEL_NAME,
+                                 cache_dir=str(MODELS_DIR))
         return _TOKENIZER
     except Exception:
         _TOKENIZER = False

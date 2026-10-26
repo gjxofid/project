@@ -65,6 +65,19 @@ _DEFAULTS = {
 }
 
 
+def local_first(load, *args, **kwargs):
+    """모델 캐시에 있으면 네트워크 없이 바로 불러오고, 없을 때(첫 실행)만 내려받는다.
+
+    huggingface 계열 로더는 기본적으로 매번 서버에 최신 여부를 묻는다 — 오프라인이면 5번 재시도
+    (약 30초+) 뒤에야 캐시를 쓰고, 온라인이어도 외부로 요청이 나간다. load = SentenceTransformer ·
+    from_pretrained · snapshot_download 처럼 local_files_only 를 받는 함수.
+    """
+    try:
+        return load(*args, local_files_only=True, **kwargs)
+    except Exception:
+        return load(*args, **kwargs)
+
+
 def load_settings() -> dict:
     """settings.json이 있으면 로드하여 기본값에 덮어씀"""
     settings = dict(_DEFAULTS)

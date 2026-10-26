@@ -1,17 +1,14 @@
 from typing import List
 import warnings
 import numpy as np
-from config import EMBEDDING_MODEL_NAME, MODELS_DIR, EMBEDDING_MAX_TOKENS
+from config import EMBEDDING_MODEL_NAME, MODELS_DIR, EMBEDDING_MAX_TOKENS, local_first
 
 
 class LocalEmbedder:
 
     def __init__(self):
         from sentence_transformers import SentenceTransformer
-        self.model = SentenceTransformer(
-            EMBEDDING_MODEL_NAME,
-            cache_folder=str(MODELS_DIR),
-        )
+        self.model = local_first(SentenceTransformer, EMBEDDING_MODEL_NAME, cache_folder=str(MODELS_DIR))
         # PLAN_07: 모델의 실제 max_seq_length 와 config 값 일치 확인
         actual_max = getattr(self.model, "max_seq_length", None)
         if actual_max is not None and actual_max < EMBEDDING_MAX_TOKENS:

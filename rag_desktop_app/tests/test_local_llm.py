@@ -35,7 +35,7 @@ def fake_mlx(monkeypatch, tmp_path):
     sample_utils = types.ModuleType("mlx_lm.sample_utils")
     sample_utils.make_logits_processors = lambda repetition_penalty: []
     hub = types.ModuleType("huggingface_hub")
-    hub.snapshot_download = lambda repo, cache_dir: f"/models/{repo}"
+    hub.snapshot_download = lambda repo, cache_dir, local_files_only=False: f"/models/{repo}"
 
     monkeypatch.setitem(sys.modules, "mlx_lm", mlx_lm)
     monkeypatch.setitem(sys.modules, "mlx_lm.sample_utils", sample_utils)
@@ -44,6 +44,34 @@ def fake_mlx(monkeypatch, tmp_path):
     monkeypatch.setattr(llm, "LLM_MODEL_NAME", "Qwen/Qwen2.5-3B-Instruct")
     monkeypatch.setattr(llm, "_mlx_runner", None)
     return seen
+
+
+def test_local_first_skips_network_when_cached():
+    """캐시에 있으면 local_files_only=True 한 번으로 끝 — 서버에 묻지 않는다 (오프라인 즉시 시작)."""
+    from config import local_first
+    calls = []
+
+    def loader(name, cache_dir, local_files_only=False):
+        calls.append(local_files_only)
+        return f"loaded {name}"
+
+    assert local_first(loader, "m", cache_dir="/c") == "loaded m"
+    assert calls == [True]
+
+
+def test_local_first_downloads_when_not_cached():
+    """캐시에 없을 때(첫 실행)만 평소처럼 내려받는다."""
+    from config import local_first
+    calls = []
+
+    def loader(name, cache_dir, local_files_only=False):
+        calls.append(local_files_only)
+        if local_files_only:
+            raise OSError("not in cache")
+        return "downloaded"
+
+    assert local_first(loader, "m", cache_dir="/c") == "downloaded"
+    assert calls == [True, False]
 
 
 def test_mlx_used_for_default_model(fake_mlx):
