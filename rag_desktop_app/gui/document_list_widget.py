@@ -4,7 +4,9 @@ from PySide6.QtWidgets import (
     QFileDialog
 )
 from PySide6.QtCore import Signal, Qt
-from services.document_service import get_all_documents
+from collections import deque
+from gui.workers import DocumentProcessWorker
+from services.document_service import get_all_documents, get_document, reset_for_reprocess
 import subprocess
 import shutil
 import os
@@ -30,6 +32,7 @@ class DocumentRow(QWidget):
     assign_cat_requested = Signal(int, str)    # doc_id, filename
     open_original_requested = Signal(int, str) # doc_id, filename
     export_requested = Signal(int, str)        # doc_id, filename
+    reprocess_requested = Signal(int)          # doc_id
 
     def __init__(self, doc, cats: list, parent=None):
         super().__init__(parent)
@@ -121,6 +124,7 @@ class DocumentRow(QWidget):
         export_action = menu.addAction("💾  파일 내보내기")
         menu.addSeparator()
         assign_action = menu.addAction("🏷  카테고리 할당")
+        reprocess_action = menu.addAction("🔄  다시 처리")
         menu.addSeparator()
         delete_action = menu.addAction("🗑  삭제")
         action = menu.exec(self.mapToGlobal(self.rect().bottomRight()))
@@ -132,21 +136,46 @@ class DocumentRow(QWidget):
             self.open_original_requested.emit(self._doc_id, self._filename)
         elif action == export_action:
             self.export_requested.emit(self._doc_id, self._filename)
+        elif action == reprocess_action:
+            self.reprocess_requested.emit(self._doc_id)
 
 
 class DocumentListWidget(QWidget):
     document_selected = Signal(int)
     document_deleted = Signal()
+    documents_changed = Signal()   # 다시 처리 끝 — 대시보드 숫자 갱신용
 
     def __init__(self):
         super().__init__()
+        self._reprocess_queue: deque = deque()
+        self._reprocess_worker = None
+        self._reprocess_current = None   # 지금 처리 중인 문서 — 같은 문서를 또 넣지 않게
         self._setup_ui()
         self.refresh()
 
     def _setup_ui(self):
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
-        outer.setSpacing(0)
+        outer.setSpacing(8)
+
+        # 상단: 다시 처리 상태 · 전체 다시 처리 버튼
+        header = QHBoxLayout()
+        self._reprocess_status = QLabel("")
+        self._reprocess_status.setStyleSheet("color: #7D6F65; font-size: 12px; background: transparent;")
+        header.addWidget(self._reprocess_status, stretch=1)
+        self._reprocess_all_btn = QPushButton("🔄  모든 문서 다시 처리")
+        self._reprocess_all_btn.setFixedHeight(30)
+        self._reprocess_all_btn.setToolTip("새 검색 방식으로 모든 문서를 다시 나누고 색인합니다")
+        self._reprocess_all_btn.setCursor(Qt.PointingHandCursor)
+        self._reprocess_all_btn.setStyleSheet(
+            "QPushButton { background: #FAF5EC; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "border-radius: 15px; font-size: 12px; padding: 0px 14px; }"
+            "QPushButton:hover { background: #EFE2CF; }"
+            "QPushButton:disabled { color: #B5A99E; }"
+        )
+        self._reprocess_all_btn.clicked.connect(self._reprocess_all)
+        header.addWidget(self._reprocess_all_btn)
+        outer.addLayout(header)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -193,9 +222,65 @@ class DocumentListWidget(QWidget):
             row.assign_cat_requested.connect(self._assign_categories)
             row.open_original_requested.connect(self._open_original)
             row.export_requested.connect(self._export_file)
+            row.reprocess_requested.connect(self._enqueue_reprocess)
             # 더블클릭으로 원본 열기
             row.mouseDoubleClickEvent = lambda e, d=doc: self._open_original(d.id, d.filename)
             self._list_layout.insertWidget(i, row)
+
+    # ── 다시 처리 (청크·색인을 새로 만든다 — 청커·임베더가 바뀐 뒤 기존 문서에 적용) ──
+
+    def _reprocess_all(self):
+        docs = get_all_documents()
+        if not docs:
+            return
+        reply = QMessageBox.question(
+            self, "모든 문서 다시 처리",
+            f"문서 {len(docs)}개를 다시 처리합니다.\n"
+            "저장된 요약은 지워지고, 처리하는 동안 그 문서는 검색되지 않아요.\n계속할까요?",
+        )
+        if reply != QMessageBox.Yes:
+            return
+        for d in docs:
+            self._enqueue_reprocess(d.id)
+
+    def _enqueue_reprocess(self, doc_id: int):
+        if doc_id in self._reprocess_queue or doc_id == self._reprocess_current:
+            return
+        self._reprocess_queue.append(doc_id)
+        if self._reprocess_worker is None:
+            self._next_reprocess()
+
+    def _next_reprocess(self, *_):
+        if self._reprocess_worker is not None:
+            # finished 시그널은 run() 이 끝나기 직전에 온다 — 스레드가 실제로 끝난 뒤 참조를 놓는다
+            self._reprocess_worker.wait(5000)
+            self._reprocess_worker = None
+            self._reprocess_current = None
+
+        while self._reprocess_queue:
+            doc_id = self._reprocess_queue.popleft()
+            try:
+                if get_document(doc_id).status == "PROCESSING":
+                    continue                     # 업로드 탭에서 처리 중인 문서는 건드리지 않는다
+                reset_for_reprocess(doc_id)
+            except Exception as exc:
+                QMessageBox.warning(self, "다시 처리 실패", str(exc))
+                continue
+            self._reprocess_status.setText(f"다시 처리 중… (남은 문서 {len(self._reprocess_queue) + 1}개)")
+            self._reprocess_all_btn.setEnabled(False)
+            self.refresh()
+            worker = DocumentProcessWorker(doc_id)
+            worker.finished.connect(self._next_reprocess)
+            worker.error_occurred.connect(self._next_reprocess)   # 실패 사유는 문서에 FAILED 로 남는다
+            self._reprocess_worker = worker
+            self._reprocess_current = doc_id
+            worker.start()
+            return
+
+        self._reprocess_status.setText("")
+        self._reprocess_all_btn.setEnabled(True)
+        self.refresh()
+        self.documents_changed.emit()
 
     def _delete_document(self, doc_id: int, doc_name: str):
         reply = QMessageBox.question(

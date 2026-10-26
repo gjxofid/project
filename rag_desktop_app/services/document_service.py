@@ -145,6 +145,37 @@ def delete_document(doc_id: int) -> bool:
         db.close()
 
 
+def reset_for_reprocess(doc_id: int) -> bool:
+    """다시 처리 준비: 원본 파일·카테고리는 두고 청크·요약 캐시·FAISS 색인만 지운다.
+
+    지우지 않고 다시 처리하면 chunk_document 가 청크를 중복 저장한다.
+    """
+    db = SessionLocal()
+    try:
+        doc = db.query(Document).filter(Document.id == doc_id).first()
+        if not doc:
+            return False
+        db.query(Chunk).filter(Chunk.document_id == doc_id).delete()
+        db.query(SummaryCache).filter(SummaryCache.document_id == doc_id).delete()
+        doc.status = DocumentStatus.UPLOADED
+        doc.chunk_count = 0
+        doc.error_message = None
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+    (INDEXES_DIR / f"{doc_id}.faiss").unlink(missing_ok=True)
+    try:
+        from services.index_service import _index_cache
+        _index_cache.pop(doc_id, None)
+    except Exception:
+        pass
+    return True
+
+
 def get_chunks_by_document(doc_id: int) -> list:
     """문서 뷰어용: 해당 문서의 모든 청크를 (chunk_index 순) 반환."""
     db = SessionLocal()

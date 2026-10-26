@@ -186,6 +186,7 @@ class MainWindow(QMainWindow):
         self.new_file_page.status_updated.connect(self.set_status)
 
         self.doc_list_main.document_deleted.connect(self._on_doc_event)
+        self.doc_list_main.documents_changed.connect(self._on_doc_event)
         self.category_page.categories_changed.connect(self.doc_list_main.refresh)
 
         self.drive_page.files_imported.connect(self._on_doc_event)

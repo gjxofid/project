@@ -32,6 +32,41 @@ def test_delete_document_removes_summary_cache(test_db, monkeypatch, tmp_dirs):
     db.close()
 
 
+def test_reset_for_reprocess_clears_derived_data_only(test_db, monkeypatch, tmp_dirs):
+    """다시 처리 준비: 청크·요약·색인은 지우고 원본·카테고리는 남긴다 (중복 청크 방지)."""
+    monkeypatch.setattr(ds, "INDEXES_DIR", tmp_dirs["indexes"])
+    db = database.SessionLocal()
+    d = _doc(db)
+    cat = models.Category(name="수업", color="#888888")
+    db.add(cat)
+    db.commit()
+    db.add_all([
+        models.Chunk(document_id=d.id, content="옛 청크", page_num=1, chunk_index=0,
+                     token_count=2, vector_index=0),
+        models.SummaryCache(document_id=d.id, summary_text="옛 요약", chunk_count=1, processing_time=1),
+        models.DocumentCategory(document_id=d.id, category_id=cat.id),
+    ])
+    d.chunk_count = 1
+    d.error_message = "옛 오류"
+    db.commit()
+    doc_id = d.id
+    db.close()
+    index = tmp_dirs["indexes"] / f"{doc_id}.faiss"
+    index.write_bytes(b"x")
+
+    assert ds.reset_for_reprocess(doc_id)
+
+    db = database.SessionLocal()
+    doc = db.get(models.Document, doc_id)
+    assert (doc.status, doc.chunk_count, doc.error_message) == (models.DocumentStatus.UPLOADED, 0, None)
+    assert db.query(models.Chunk).count() == 0
+    assert db.query(models.SummaryCache).count() == 0
+    assert db.query(models.DocumentCategory).count() == 1    # 카테고리는 그대로
+    db.close()
+    assert not index.exists()
+    assert not ds.reset_for_reprocess(9999)
+
+
 def test_delete_document_keeps_file_when_db_fails(test_db, monkeypatch, tmp_dirs):
     """DB 삭제가 실패하면 파일도 남아 있어야 한다 (열리지 않는 유령 문서 방지)."""
     f = tmp_dirs["uploads"] / "x.pdf"
