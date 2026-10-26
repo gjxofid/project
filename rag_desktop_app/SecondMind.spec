@@ -151,10 +151,13 @@ hiddenimports = [
 #   mlx · mlx_lm : Metal 커널(mlx.metallib) — Apple Silicon LLM 실행
 #   pymupdf      : layout/resources/onnx/*.yaml·onnx — 2.x 텍스트 추출이 읽는다 (없으면 업로드 시 Errno 2)
 #   kss · pecab  : 한국어 문장 분리 사전 (*.arrow · *.npy) — 없으면 청커가 조용히 단순 분할로 떨어진다
+#   jamo · kollocate · koparadigm · cmudict : kss 가 문서 처리 중 읽는 데이터 (json · 색인 · xlsx · dict)
+#     → 목록은 개발 환경에서 문서 처리 경로를 실제로 돌리며 열린 파일을 감사 훅으로 기록해 뽑았다
 binaries = []
 try:
     from PyInstaller.utils.hooks import collect_all
-    for _pkg in ("mlx", "mlx_lm", "pymupdf", "kss", "pecab"):
+    for _pkg in ("mlx", "mlx_lm", "pymupdf", "kss", "pecab",
+                 "jamo", "kollocate", "koparadigm", "cmudict"):
         _d, _b, _h = collect_all(_pkg)
         datas += _d
         binaries += _b
