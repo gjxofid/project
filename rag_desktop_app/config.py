@@ -23,11 +23,6 @@ else:
     _RESOURCE_BASE = Path(__file__).parent
     _USER_DATA_BASE = Path(__file__).parent / "data"
 
-# 프로그램 루트 디렉토리 (코드 리소스 위치, frozen 시 _MEIPASS)
-BASE_DIR = _RESOURCE_BASE
-
-# 데이터 저장 경로 (읽기/쓰기 모두 _USER_DATA_BASE 아래)
-DATA_DIR    = _USER_DATA_BASE
 UPLOADS_DIR = _USER_DATA_BASE / "uploads"
 INDEXES_DIR = _USER_DATA_BASE / "indexes"
 MODELS_DIR  = _USER_DATA_BASE / "models"
@@ -65,7 +60,6 @@ _DEFAULTS = {
     "disambiguate_max_tokens": 12,   # 이 sub-token 수 이하의 질문만 발동
     "disambiguate_max_nouns":  3,    # 이 명사 추정치 이하의 질문만 발동
     "max_file_size_mb": 50,
-    "summary_max_chunks": 200,
 }
 
 
@@ -99,9 +93,6 @@ CHUNK_OVERLAP: int = _settings["chunk_overlap"]
 EMBEDDING_MAX_TOKENS: int = _settings.get("embedding_max_tokens", 128)
 LLM_CONTEXT_BUDGET: int = _settings.get("llm_context_budget", 6000)
 RAG_CONTEXT_RESERVE: int = _settings.get("rag_context_reserve", 1500)
-TOP_K_DEFAULT: int = _settings["top_k_default"]
-DISAMBIGUATE_ENABLED: bool = bool(_settings.get("disambiguate_enabled", True))
 DISAMBIGUATE_MAX_TOKENS: int = int(_settings.get("disambiguate_max_tokens", 12))
 DISAMBIGUATE_MAX_NOUNS: int = int(_settings.get("disambiguate_max_nouns", 3))
 MAX_FILE_SIZE_MB: int = _settings["max_file_size_mb"]
-SUMMARY_MAX_CHUNKS: int = _settings["summary_max_chunks"]

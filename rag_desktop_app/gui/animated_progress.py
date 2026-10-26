@@ -34,22 +34,9 @@ STAGE_META = {
     "chunk":    ("✂️", "문장 청킹 중…"),
     "embed":    ("🧠", "임베딩 생성 중…"),
     "index":    ("🗂", "FAISS 인덱싱 중…"),
-    "encrypt":  ("🔐", "암호화 중…"),
     "done":     ("✓", "처리 완료"),
     "error":    ("✕", "처리 실패"),
 }
-
-# 단계별 권장 진행률 구간 (백분율). Worker 측에서도 동일하게 사용.
-STAGE_RANGES = {
-    "prepare":  (0, 3),
-    "save":     (3, 8),
-    "extract":  (8, 22),
-    "chunk":    (22, 34),
-    "embed":    (34, 90),
-    "index":    (90, 100),
-    "encrypt":  (0, 100),
-}
-
 
 class SmoothProgressBar(QWidget):
     """
@@ -437,11 +424,6 @@ class ProcessingCard(QWidget):
         self.bar.set_indeterminate(False)
         self._auto_close_timer.start(3800)
 
-    def hide_now(self):
-        """즉시 페이드아웃 시작."""
-        self._auto_close_timer.stop()
-        self._hide_with_fade()
-
     # ── 내부 ──
     def _show_with_fade(self):
         # 에러 재사용 대비 스타일 복원
@@ -470,34 +452,3 @@ class ProcessingCard(QWidget):
             self.closed.emit()
 
 
-def attach_hover_animation(widget: QWidget, rise: int = 2, duration: int = 140):
-    """
-    주어진 위젯에 hover 시 살짝 위로 떠오르는 마이크로 인터랙션을 붙입니다.
-    위젯은 레이아웃 여백을 갖고 있어야 하며(ContentsMargins),
-    ContentsMargins의 top/bottom을 조절해 시각적 이동을 만듭니다.
-
-    실패해도 기능에는 영향 없음 — 조용히 넘어갑니다.
-    """
-    try:
-        layout = widget.layout()
-        if layout is None:
-            return
-        orig = layout.contentsMargins()
-        base = orig.top()
-        anim = QPropertyAnimation(widget, b"_hover_dummy_")  # 사용되지 않음 (setter 호출용)
-
-        # 쉬운 구현: QTimer + 플래그 대신 enter/leave 직접 처리
-        def on_enter(ev):
-            layout.setContentsMargins(orig.left(), max(0, base - rise), orig.right(), orig.bottom() + rise)
-            QWidget.enterEvent(widget, ev)
-
-        def on_leave(ev):
-            layout.setContentsMargins(orig.left(), base, orig.right(), orig.bottom())
-            QWidget.leaveEvent(widget, ev)
-
-        widget.enterEvent = on_enter
-        widget.leaveEvent = on_leave
-        # anim은 가비지 컬렉트 방지용으로만 보관
-        widget._hover_anim_ref = anim
-    except Exception:
-        pass

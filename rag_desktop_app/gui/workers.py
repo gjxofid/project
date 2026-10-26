@@ -186,7 +186,7 @@ class DisambiguateWorker(QThread):
             from core.disambiguator import propose
             cands = propose(self.question)
             self.candidates_ready.emit(cands)
-        except Exception as e:
+        except Exception:
             # 반문 엔진은 실패해도 본 흐름을 멈추면 안 됨 — 빈 리스트로 신호
             self.candidates_ready.emit([])
 

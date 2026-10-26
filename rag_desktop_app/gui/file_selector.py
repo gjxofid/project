@@ -12,8 +12,8 @@ from __future__ import annotations
 from typing import List
 
 from PySide6.QtWidgets import (
-    QWidget, QHBoxLayout, QLabel, QPushButton,
-    QScrollArea, QFrame, QSizePolicy,
+    QWidget, QHBoxLayout, QPushButton, QScrollArea,
+    QFrame,
 )
 from PySide6.QtCore import Signal, Qt
 

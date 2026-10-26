@@ -3,7 +3,6 @@ from PySide6.QtWidgets import (
     QPushButton, QFrame, QScrollArea, QSizePolicy, QLineEdit,
 )
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QFont
 from services.document_service import get_all_documents, search_documents_by_name
 from gui.contact_widget import ContactPanel
 

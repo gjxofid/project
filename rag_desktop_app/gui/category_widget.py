@@ -13,7 +13,6 @@ from PySide6.QtGui import QColor
 
 # ── 아이보리 팔레트 ──────────────────────────────────────────────────────────
 _BG       = "#FDFBF7"
-_BG_PANEL = "#F5F0E8"
 _BG_CARD  = "#EDE8DC"
 _BG_HOVER = "#E8DFD0"
 _ACCENT   = "#8B7355"

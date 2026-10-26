@@ -20,10 +20,9 @@ from PySide6.QtCore import (
 )
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QScrollArea, QFrame, QMessageBox, QSplitter, QSizePolicy,
-    QProgressBar, QTabWidget, QFileDialog,
+    QScrollArea, QFrame, QMessageBox, QSplitter, QProgressBar,
+    QTabWidget, QFileDialog,
 )
-from PySide6.QtGui import QColor, QFont
 
 from config import SUPPORTED_EXTENSIONS, MAX_FILE_SIZE_MB, UPLOADS_DIR
 from gui.workers import DocumentProcessWorker
@@ -784,7 +783,6 @@ class DriveWidget(QWidget):
         """현재 폴더의 지원 파일 전체 선택"""
         if not self._current_folder:
             return
-        SUPPORTED = {e.lower() for e in SUPPORTED_EXTENSIONS}
         for i in range(self._file_layout.count()):
             item = self._file_layout.itemAt(i)
             if not item or not item.widget():

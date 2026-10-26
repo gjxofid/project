@@ -54,10 +54,3 @@ def init_db():
         raise
 
 
-def get_session():
-    """DB 세션 컨텍스트 매니저"""
-    session = SessionLocal()
-    try:
-        yield session
-    finally:
-        session.close()

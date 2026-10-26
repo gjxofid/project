@@ -1,7 +1,7 @@
 from typing import List
 from database import SessionLocal
-from models import Category, DocumentCategory, Document, DocumentStatus
-from schemas import CategorySchema, CategoryCreate, DocumentSchema
+from models import Category, DocumentCategory, Document
+from schemas import CategorySchema, DocumentSchema
 
 
 def create_category(name: str, color: str = "#888888") -> CategorySchema:
@@ -29,17 +29,6 @@ def get_all_categories() -> List[CategorySchema]:
     try:
         cats = db.query(Category).order_by(Category.created_at.asc()).all()
         return [_to_schema(c, db) for c in cats]
-    finally:
-        db.close()
-
-
-def get_category(cat_id: int) -> CategorySchema:
-    db = SessionLocal()
-    try:
-        cat = db.query(Category).filter(Category.id == cat_id).first()
-        if not cat:
-            raise ValueError(f"카테고리 ID {cat_id}를 찾을 수 없습니다.")
-        return _to_schema(cat, db)
     finally:
         db.close()
 

@@ -144,10 +144,7 @@ def _split_langchain(
     page_num: Optional[int],
 ) -> List[ChunkSchema]:
     """langchain RecursiveCharacterTextSplitter 기반 청킹 (fallback)."""
-    try:
-        from langchain_text_splitters import RecursiveCharacterTextSplitter
-    except ImportError:
-        from langchain.text_splitter import RecursiveCharacterTextSplitter
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
 
     # PLAN_07: 길이 함수를 sub-token 카운트로 설정 → chunk_size 단위가 sub-token 으로 통일
     splitter = RecursiveCharacterTextSplitter(

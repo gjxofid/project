@@ -1,10 +1,9 @@
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QHBoxLayout, QVBoxLayout,
     QStackedWidget, QLabel, QPushButton, QFrame,
-    QLineEdit, QSizePolicy, QSpacerItem
+    QLineEdit, QSizePolicy
 )
-from PySide6.QtCore import Qt, QSize, QTimer, QEvent
-from PySide6.QtGui import QFont
+from PySide6.QtCore import Qt
 
 from gui.upload_widget import UploadWidget
 from gui.document_list_widget import DocumentListWidget

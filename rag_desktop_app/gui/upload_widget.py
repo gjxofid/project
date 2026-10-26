@@ -17,8 +17,7 @@ from PySide6.QtWidgets import (
     QMessageBox, QFileDialog, QDialog, QHBoxLayout,
 )
 from PySide6.QtCore import (
-    Signal, Qt, QPropertyAnimation, QEasingCurve, QVariantAnimation,
-    QTimer, Property,
+    Signal, Qt, QEasingCurve, QVariantAnimation, QTimer,
 )
 from PySide6.QtGui import QDragEnterEvent, QDropEvent, QColor
 

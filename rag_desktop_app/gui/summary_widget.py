@@ -2,7 +2,6 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QPushButton,
     QTextEdit, QLabel, QComboBox, QFrame
 )
-from PySide6.QtCore import Signal
 from services.document_service import get_all_documents
 from gui.workers import SummaryWorker
 from gui.animated_progress import ShimmerLine, CountUpLabel

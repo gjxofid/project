@@ -40,15 +40,5 @@ def load_index(doc_id: int) -> faiss.Index:
     return index
 
 
-def load_all_indexes():
-    """프로그램 시작 시 모든 기존 인덱스 자동 로드"""
-    for faiss_file in INDEXES_DIR.glob("*.faiss"):
-        doc_id = int(faiss_file.stem)
-        try:
-            load_index(doc_id)
-        except Exception:
-            pass
-
-
 def _index_path(doc_id: int) -> Path:
     return INDEXES_DIR / f"{doc_id}.faiss"

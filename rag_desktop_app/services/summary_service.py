@@ -53,7 +53,6 @@ def _select_chunks(chunks: list) -> list:
         return chunks
 
     # 균등 간격 인덱스 (첫·끝 반드시 포함)
-    import math
     step = (n - 1) / (SUMMARY_CHUNK_LIMIT - 1)
     indices = sorted({round(i * step) for i in range(SUMMARY_CHUNK_LIMIT)})
     return [chunks[i] for i in indices]
@@ -104,56 +103,6 @@ def _build_prompt(chunks: list) -> tuple[str, int]:
 
 
 # ── 비스트리밍 요약 ──────────────────────────────────────────────────────────
-
-def summarize(doc_id: int, force: bool = False) -> SummarySchema:
-    """
-    청크들을 합쳐 LLM 1회 호출로 구조화 요약.
-
-    Args:
-        doc_id: 문서 ID
-        force:  True 이면 캐시 무시하고 항상 재생성
-    """
-    from core.local_llm import generate
-
-    db = SessionLocal()
-    try:
-        # ── 캐시 확인 ──
-        if CACHE_ENABLED and not force:
-            cached = _get_cache(doc_id, db)
-            if cached:
-                return SummarySchema(
-                    summary_text    = cached.summary_text,
-                    chunk_count     = cached.chunk_count,
-                    processing_time = float(cached.processing_time),
-                )
-
-        # ── 생성 ──
-        chunks = _load_chunks(doc_id, db)
-        if not chunks:
-            return SummarySchema(summary_text="청크 없음", chunk_count=0, processing_time=0.0)
-
-        prompt, n_chunks = _build_prompt(chunks)
-        start = time.time()
-        summary_text = generate(prompt, max_new_tokens=MAX_NEW_TOKENS)
-        elapsed = time.time() - start
-
-        result = SummarySchema(
-            summary_text    = summary_text,
-            chunk_count     = n_chunks,
-            processing_time = elapsed,
-        )
-
-        # ── 캐시 저장 ──
-        if CACHE_ENABLED:
-            try:
-                _save_cache(doc_id, result, db)
-            except Exception:
-                pass  # 캐시 저장 실패해도 결과는 반환
-
-        return result
-    finally:
-        db.close()
-
 
 # ── 스트리밍 요약 ────────────────────────────────────────────────────────────
 
@@ -225,11 +174,3 @@ def summarize_stream(
         db.close()
 
 
-def invalidate_cache(doc_id: int) -> None:
-    """문서 재처리 등으로 캐시 무효화가 필요할 때 호출"""
-    db = SessionLocal()
-    try:
-        db.query(SummaryCache).filter(SummaryCache.document_id == doc_id).delete()
-        db.commit()
-    finally:
-        db.close()

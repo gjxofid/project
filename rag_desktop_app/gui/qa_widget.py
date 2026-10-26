@@ -2,7 +2,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit,
     QPushButton, QTextEdit, QLabel, QMessageBox, QFrame, QDialog
 )
-from PySide6.QtCore import Signal, Qt
+from PySide6.QtCore import Signal
 from typing import Optional, List
 from gui.workers import RAGWorker, DisambiguateWorker
 from gui.file_selector import FileSelector

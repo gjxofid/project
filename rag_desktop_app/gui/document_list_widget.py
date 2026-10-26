@@ -1,10 +1,9 @@
 from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QListWidget, QListWidgetItem,
-    QLabel, QPushButton, QMessageBox, QMenu, QDialog,
-    QScrollArea, QFrame, QFileDialog
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
+    QMessageBox, QMenu, QDialog, QScrollArea, QFrame,
+    QFileDialog
 )
 from PySide6.QtCore import Signal, Qt
-from PySide6.QtGui import QColor
 from services.document_service import get_all_documents
 import subprocess
 import shutil

@@ -9,7 +9,7 @@
 #    cd ~/Desktop/2026_2/rag_desktop_app
 #    pyinstaller SecondMind.spec --clean --noconfirm
 #
-#  출력: dist/SecondMind.app  (macOS 독립 실행 번들)
+#  출력: ~/.cache/secondmind-build/dist/SecondMind.app  (macOS 독립 실행 번들)
 #
 #  데이터 저장 위치 (런타임):
 #    ~/Library/Application Support/SecondMind/
@@ -100,7 +100,6 @@ hiddenimports = [
     "PySide6.QtPrintSupport",
     # ── ML — sentence-transformers ──
     "sentence_transformers",
-    "sentence_transformers.models",
     "sentence_transformers.cross_encoder",
     "sentence_transformers.util",
     # ── ML — transformers ──
@@ -129,8 +128,6 @@ hiddenimports = [
     "rank_bm25",
     "kss",
     # ── LangChain ──
-    "langchain",
-    "langchain_community",
     "langchain_text_splitters",
     # ── 기타 ──
     "numpy",

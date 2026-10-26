@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import List, Optional
+from typing import List
 
 
 # ── 설정 로드 (lazy) ────────────────────────────────────────────────────────
@@ -157,6 +157,3 @@ def propose(question: str, max_new_tokens: int = 180) -> List[str]:
 
 # ── 테스트 유틸 (단위테스트에서 LLM 주입) ────────────────────────────────────
 
-def parse_candidates_for_test(raw: str) -> List[str]:
-    """테스트용 alias — 내부 _parse_candidates 노출."""
-    return _parse_candidates(raw)

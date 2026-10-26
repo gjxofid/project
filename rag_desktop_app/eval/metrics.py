@@ -5,7 +5,7 @@ import json
 import math
 import os
 from dataclasses import asdict, dataclass, field
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 from eval.runner import RunResult
 
@@ -91,9 +91,6 @@ class DeltaReport:
 # 회귀 룰
 ANSWER_DROP_FAIL_PCT = 5.0      # 5 %p 이상 떨어지면 FAIL
 RETRIEVAL_DROP_FAIL_PCT = 5.0
-LATENCY_GROWTH_WARN_RATIO = 0.30  # 30% 이상 느려지면 WARN
-
-
 def compare(current: Metrics, baseline: Optional[Metrics]) -> DeltaReport:
     if baseline is None:
         return DeltaReport(has_baseline=False)

@@ -13,26 +13,6 @@ from models import Chunk, Document, DocumentStatus
 from schemas import ChunkResult
 from services.embedding_service import embed_query
 from services.index_service import load_index
-from config import (
-    LLM_CONTEXT_BUDGET,
-    RAG_CONTEXT_RESERVE,
-    CHUNK_SIZE,
-    TOP_K_DEFAULT,
-)
-
-
-def get_default_top_k() -> int:
-    """
-    PLAN_07: LLM 컨텍스트 예산 기반 동적 top_k.
-    effective = LLM_CONTEXT_BUDGET - RAG_CONTEXT_RESERVE
-    top_k    = effective // CHUNK_SIZE
-    fallback = TOP_K_DEFAULT (보수적 하한)
-    """
-    if CHUNK_SIZE <= 0:
-        return TOP_K_DEFAULT
-    effective = max(0, LLM_CONTEXT_BUDGET - RAG_CONTEXT_RESERVE)
-    dynamic = effective // CHUNK_SIZE
-    return max(TOP_K_DEFAULT, dynamic)
 
 
 def _korean_tokenize(text: str) -> list[str]:
