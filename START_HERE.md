@@ -40,10 +40,16 @@
 
 ## 3. "무엇을 클릭하면 프로그램이 실행되나"
 
+- **설치된 앱:** 바탕화면 `SecondMind.app` 더블클릭
+- **개발 실행:**
+
 ```bash
 $ cd ~/Desktop/2026_2/rag_desktop_app
-$ python -m gui.main
+$ ~/.venvs/secondmind/bin/python -m gui.main
 ```
+
+> 가상환경은 iCloud 밖 `~/.venvs/secondmind` (Desktop 안에 두면 iCloud 가 파일을 빼서 멈춤).
+> 앱 재빌드: `build_app.command` 더블클릭 → 결과물 `~/.cache/secondmind-build/dist/`
 
 → PySide6 메인 윈도우가 뜨고 대시보드가 열림. 오른쪽에 "주요 연락처" 패널.
 사이드바 "＋ 새 파일" 에서 PDF·Word·PowerPoint·Excel 등 새 파일 생성.
@@ -52,7 +58,7 @@ $ python -m gui.main
 
 ```bash
 $ cd ~/Desktop/2026_2/rag_desktop_app
-$ python -m pytest -q
+$ ~/.venvs/secondmind/bin/python -m pytest -q
 ```
 
 ---
@@ -76,7 +82,7 @@ $ python -m pytest -q
 ## 6. 다음 한 발
 
 1. 사용자 수동 확인: PLAN_13 T5, PLAN_14 T4
-2. W4 — `build_app.command` 로 .app 재빌드 (기존 `dist/` 는 카드 코드가 들어간 8월 빌드)
+2. W4 — 통합 점검 + 데모. (출하 빌드는 2026-10-26 완료 → `~/Desktop/SecondMind.app`)
 
 ---
 
