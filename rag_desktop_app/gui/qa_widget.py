@@ -78,6 +78,8 @@ class QAWidget(QWidget):
         self._bubbles: List[_Bubble] = []
         self._ai_bubble: Optional[_Bubble] = None   # 지금 답변 중인 말풍선
         self._ai_text = ""
+        self._history: List[tuple] = []            # 이어서 묻기용 [(질문, 답변)] — 새 대화에서 비움
+        self._current_question = ""
         self._setup_ui()
 
     # ── 화면 ────────────────────────────────────────────────────────────────
@@ -87,9 +89,27 @@ class QAWidget(QWidget):
         layout.setContentsMargins(20, 20, 20, 16)
         layout.setSpacing(12)
 
+        header = QHBoxLayout()
         title = QLabel("질의응답")
         title.setObjectName("section_title")
-        layout.addWidget(title)
+        header.addWidget(title)
+        header.addStretch()
+        self.new_chat_btn = QPushButton("＋  새 대화")
+        self.new_chat_btn.setFixedHeight(30)
+        self.new_chat_btn.setToolTip("지금 대화를 지우고 새 주제로 시작합니다 (⌘N)")
+        self.new_chat_btn.setCursor(Qt.PointingHandCursor)
+        self.new_chat_btn.setShortcut("Ctrl+N")
+        self.new_chat_btn.setStyleSheet(
+            "QPushButton { background: #FAF5EC; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "border-radius: 15px; font-size: 12px; padding: 0px 14px; }"
+            "QPushButton:hover { background: #EFE2CF; }"
+            "QPushButton:focus { border: 2px solid #7A5534; }"
+            "QPushButton:disabled { color: #B5A99E; background: transparent; }"
+        )
+        self.new_chat_btn.clicked.connect(self.new_conversation)
+        self.new_chat_btn.setEnabled(False)
+        header.addWidget(self.new_chat_btn)
+        layout.addLayout(header)
 
         # 질의 범위 (파일 선택)
         file_sel_wrap = QWidget()
@@ -112,17 +132,7 @@ class QAWidget(QWidget):
         self._scroll.setFrameShape(QFrame.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        chat = QWidget()
-        chat.setStyleSheet("background: transparent;")
-        self._chat = QVBoxLayout(chat)
-        self._chat.setContentsMargins(4, 4, 4, 4)
-        self._chat.setSpacing(10)
-        self._empty = QLabel("내 문서에 대해 무엇이든 물어보세요.\n예) “운영체제 교착 상태 조건이 뭐였지?”")
-        self._empty.setAlignment(Qt.AlignCenter)
-        self._empty.setStyleSheet("color: #7D6F65; font-size: 13px; background: transparent; padding: 40px 0;")
-        self._chat.addWidget(self._empty)
-        self._chat.addStretch()
-        self._scroll.setWidget(chat)
+        self._make_chat()
         # 새 메시지·글자가 늘면 맨 아래로
         self._scroll.verticalScrollBar().rangeChanged.connect(
             lambda _lo, hi: self._scroll.verticalScrollBar().setValue(hi))
@@ -145,10 +155,43 @@ class QAWidget(QWidget):
         input_row.addWidget(self.ask_btn)
         layout.addLayout(input_row)
 
+    def _make_chat(self):
+        """빈 대화창 — 처음과 새 대화 때. 이전 말풍선은 이전 컨테이너와 함께 지워진다."""
+        chat = QWidget()
+        chat.setStyleSheet("background: transparent;")
+        self._chat = QVBoxLayout(chat)
+        self._chat.setContentsMargins(4, 4, 4, 4)
+        self._chat.setSpacing(10)
+        self._empty = QLabel("내 문서에 대해 무엇이든 물어보세요.\n예) “운영체제 교착 상태 조건이 뭐였지?”")
+        self._empty.setAlignment(Qt.AlignCenter)
+        self._empty.setStyleSheet("color: #7D6F65; font-size: 13px; background: transparent; padding: 40px 0;")
+        self._chat.addWidget(self._empty)
+        self._chat.addStretch()
+        self._scroll.setWidget(chat)
+        self._bubbles = []
+
+    def new_conversation(self):
+        """대화와 맥락을 비우고 새 주제로 시작한다."""
+        if self._worker is not None and self._worker.isRunning():
+            return
+        self._history = []
+        self._ai_bubble = None
+        self._make_chat()
+        self._update_placeholder()
+        self.new_chat_btn.setEnabled(False)
+        self.question_input.setFocus()
+
+    def _update_placeholder(self):
+        self.question_input.setPlaceholderText(
+            "이어서 물어보세요…  (Enter 로 보내기)" if self._history
+            else "메시지를 입력하세요…  (Enter 로 보내기)")
+
     # ── 말풍선 ──────────────────────────────────────────────────────────────
 
     def _bubble_width(self) -> int:
-        return max(240, int(self._scroll.viewport().width() * _BUBBLE_RATIO))
+        # 스크롤바 폭을 늘 뺀다 — 대화가 길어져 스크롤바가 생겨도 말풍선 폭이 흔들리지 않게
+        bar = self._scroll.verticalScrollBar().sizeHint().width()
+        return max(240, int((self._scroll.width() - bar - 8) * _BUBBLE_RATIO))
 
     def _add_row(self, widget: QWidget, align_right: bool):
         """말풍선(또는 출처 줄)을 한 줄로 붙인다. 오른쪽 = 내 메시지."""
@@ -187,7 +230,9 @@ class QAWidget(QWidget):
     def _set_busy(self, busy: bool):
         self.ask_btn.setEnabled(not busy)
         self.question_input.setEnabled(not busy)
+        self.new_chat_btn.setEnabled(not busy and bool(self._bubbles))
         if not busy:
+            self._update_placeholder()
             self.question_input.setFocus()
 
     # ── 파일 선택 ───────────────────────────────────────────────────────────
@@ -205,7 +250,8 @@ class QAWidget(QWidget):
     # ── 질의 실행 ───────────────────────────────────────────────────────────
 
     def ask(self, question: str):
-        """외부(대시보드 질문창)에서 질문을 넣고 바로 실행."""
+        """외부(대시보드 질문창)에서 질문을 넣고 바로 실행 — 홈에서 묻는 건 새 주제라 새 대화로."""
+        self.new_conversation()
         self.question_input.setText(question)
         self._do_qa()
 
@@ -222,10 +268,11 @@ class QAWidget(QWidget):
         self._add_bubble(question, "me")
         self._set_busy(True)
 
-        # PLAN_08 — 반문 엔진 발동 조건 확인
+        # PLAN_08 — 반문 엔진 발동 조건 확인. 대화가 이어지는 중엔 끔 —
+        # 후속 질문은 대부분 짧아(“그럼 예방은?”) 팝업이 대화를 끊고, 맥락은 이전 대화가 준다
         try:
             from core.disambiguator import should_offer
-            offer = should_offer(question)
+            offer = not self._history and should_offer(question)
         except Exception:
             offer = False
         if not offer:
@@ -273,8 +320,9 @@ class QAWidget(QWidget):
         self._ai_bubble.set_kind("ai", muted=True)
         self._ai_bubble.refit(self._bubble_width())
         self._ai_text = ""
+        self._current_question = final_question
 
-        self._worker = RAGWorker(final_question, doc_ids=self._selected_doc_ids)
+        self._worker = RAGWorker(final_question, doc_ids=self._selected_doc_ids, history=self._history)
         self._worker.token_received.connect(self._on_token)
         self._worker.answer_ready.connect(self._on_answer)
         self._worker.error_occurred.connect(self._on_error)
@@ -299,6 +347,10 @@ class QAWidget(QWidget):
         sources = self._sources_text(answer_schema.sources)
         if sources:
             self._add_note(sources)
+            # 근거가 있는 답만 다음 질문의 맥락으로 (오류·근거 없음은 맥락을 흐린다)
+            self._history = (self._history + [(self._current_question, answer_schema.answer)])[-4:]
+        else:
+            self._add_note("참고한 문서가 없어요 — 질의 범위나 질문을 바꿔 보세요")
         self._ai_bubble = None
         self._worker = None
         self._set_busy(False)

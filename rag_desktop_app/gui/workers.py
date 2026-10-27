@@ -148,27 +148,27 @@ class RAGWorker(QThread):
     answer_ready = Signal(object)  # AnswerSchema
     error_occurred = Signal(str)
 
-    def __init__(self, question: str, doc_ids: Optional[List[int]] = None):
+    def __init__(self, question: str, doc_ids: Optional[List[int]] = None, history=None):
         super().__init__()
         self.question = question
         self.doc_ids = doc_ids
+        self.history = list(history or [])   # 채팅의 최근 대화 [(질문, 답변)]
 
     def run(self):
         try:
             from config import load_settings
             from services.search_service import search
-            from services.rag_service import answer_stream
+            from services.rag_service import answer_stream, build_search_query
 
             # 설정 화면 슬라이더 값 — 질문마다 읽어 바로 반영
-            chunks = search(self.question, top_k=load_settings()["rag_top_k"], doc_ids=self.doc_ids)
-            gen = answer_stream(self.question, chunks)
+            query = build_search_query(self.question, self.history)
+            chunks = search(query, top_k=load_settings()["rag_top_k"], doc_ids=self.doc_ids)
+            gen = answer_stream(self.question, chunks, self.history)
             try:
                 while True:
                     self.token_received.emit(next(gen))
             except StopIteration as e:
                 self.answer_ready.emit(e.value)
-        except ConnectionError:
-            self.error_occurred.emit("Ollama를 먼저 실행해주세요. (ollama serve)")
         except Exception as e:
             self.error_occurred.emit(str(e))
 

@@ -16,14 +16,47 @@ RAG_PROMPT = """당신은 한국어 문서 분석 전문가입니다.
 2. 문서에 없는 내용은 절대 추측하지 마세요.
 3. 확인할 수 없는 내용은 "제공된 문서에서 해당 내용을 찾을 수 없습니다."라고 답하세요.
 4. 답변은 명확하고 간결하게 한국어로 작성하세요.
+5. [이전 대화]가 있으면 질문이 무엇을 가리키는지 이해하는 데만 쓰고, 답의 근거는 [문서 내용]에서만 찾으세요.
 
 [문서 내용]
 {context}
-
+{history}
 [질문]
 {question}
 
 [한국어 답변]"""
+
+# 이어지는 질문의 신호 — 짧거나 이런 말로 시작하면 직전 질문을 붙여 검색한다
+_FOLLOWUP_CUES = ("그럼", "그러면", "그건", "그거", "그게", "그것", "이건", "이거", "저건", "그 ", "이 ",
+                  "또", "더 ", "왜", "예를", "예시", "자세히", "다른", "그리고")
+_FOLLOWUP_MAX_CHARS = 20
+_HISTORY_TURNS = 2          # 프롬프트에 넣는 최근 대화 수 (예산·속도)
+_HISTORY_ANSWER_CHARS = 300  # 이전 답변은 앞부분만
+
+
+def build_search_query(question: str, history) -> str:
+    """이어지는 질문이면 직전 질문을 붙여 검색 — '그럼 예방은?' 만으로는 문서를 못 찾는다.
+
+    history: [(질문, 답변), ...] 오래된 것부터. 주제를 바꾼 긴 질문은 그대로 검색한다.
+    """
+    q = question.strip()
+    if not history:
+        return q
+    if len(q) <= _FOLLOWUP_MAX_CHARS or q.startswith(_FOLLOWUP_CUES):
+        return f"{history[-1][0]} {q}"
+    return q
+
+
+def _history_block(history) -> str:
+    if not history:
+        return ""
+    lines = []
+    for q, a in list(history)[-_HISTORY_TURNS:]:
+        a = a.strip().replace("\n", " ")
+        if len(a) > _HISTORY_ANSWER_CHARS:
+            a = a[:_HISTORY_ANSWER_CHARS] + "…"
+        lines.append(f"사용자: {q}\nAI: {a}")
+    return "\n[이전 대화]\n" + "\n\n".join(lines) + "\n"
 
 
 def _trim_to_budget(chunks: List[ChunkResult], budget_tokens: int) -> List[ChunkResult]:
@@ -59,7 +92,7 @@ def _trim_to_budget(chunks: List[ChunkResult], budget_tokens: int) -> List[Chunk
 NO_DOCS = "관련 문서를 찾을 수 없습니다."
 
 
-def _build_prompt(question: str, chunks: List[ChunkResult]) -> Tuple[str, List[ChunkResult]]:
+def _build_prompt(question: str, chunks: List[ChunkResult], history=()) -> Tuple[str, List[ChunkResult]]:
     """budget 안으로 청크를 자르고 프롬프트를 만든다 → (prompt, 실제 사용한 청크)."""
     # PLAN_07: LLM 컨텍스트 budget 안전망
     budget = max(0, LLM_CONTEXT_BUDGET - RAG_CONTEXT_RESERVE)
@@ -68,7 +101,7 @@ def _build_prompt(question: str, chunks: List[ChunkResult]) -> Tuple[str, List[C
         f"[출처 {i+1} — 페이지 {c.page_num}]\n{c.content}"
         for i, c in enumerate(chunks)
     )
-    return RAG_PROMPT.format(context=context, question=question), chunks
+    return RAG_PROMPT.format(context=context, question=question, history=_history_block(history)), chunks
 
 
 def answer(question: str, chunks: List[ChunkResult]) -> AnswerSchema:
@@ -82,15 +115,17 @@ def answer(question: str, chunks: List[ChunkResult]) -> AnswerSchema:
     return AnswerSchema(answer=answer_text, sources=chunks)
 
 
-def answer_stream(question: str, chunks: List[ChunkResult]) -> Generator[str, None, AnswerSchema]:
+def answer_stream(question: str, chunks: List[ChunkResult],
+                  history=()) -> Generator[str, None, AnswerSchema]:
     """answer() 의 스트리밍판 — 토큰 조각을 yield 하고, 끝나면 AnswerSchema 를 return.
 
     summarize_stream 과 같은 방식: 호출자는 StopIteration.value 로 최종 결과를 받는다.
+    history: 채팅의 최근 대화 [(질문, 답변), ...] — 이어지는 질문의 맥락.
     """
     if not chunks:
         yield NO_DOCS
         return AnswerSchema(answer=NO_DOCS, sources=[])
-    prompt, chunks = _build_prompt(question, chunks)
+    prompt, chunks = _build_prompt(question, chunks, history)
 
     from core.local_llm import generate_stream
     text = ""
