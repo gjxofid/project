@@ -30,9 +30,14 @@ def test_db(tmp_dirs, monkeypatch):
     monkeypatch.setattr("config.UPLOADS_DIR", tmp_dirs["uploads"])
     monkeypatch.setattr("config.INDEXES_DIR", tmp_dirs["indexes"])
 
+    from sqlalchemy import event, text
     import database
     import models  # noqa — 테이블 등록
     test_engine = create_engine(test_db_url, connect_args={"check_same_thread": False})
+
+    @event.listens_for(test_engine, "connect")
+    def _fk_on(dbapi_conn, _rec):
+        dbapi_conn.execute("PRAGMA foreign_keys = ON")
     TestSession = sessionmaker(bind=test_engine)
     monkeypatch.setattr("database.engine", test_engine)
     monkeypatch.setattr("database.SessionLocal", TestSession)
@@ -47,11 +52,13 @@ def test_db(tmp_dirs, monkeypatch):
     import services.rag_service
     import services.summary_service
     import services.contact_service
+    import services.followup_service
     monkeypatch.setattr(services.document_service, "SessionLocal", TestSession)
     monkeypatch.setattr(services.category_service, "SessionLocal", TestSession)
     monkeypatch.setattr(services.search_service, "SessionLocal", TestSession)
     monkeypatch.setattr(services.summary_service, "SessionLocal", TestSession)
     monkeypatch.setattr(services.contact_service, "SessionLocal", TestSession)
+    monkeypatch.setattr(services.followup_service, "SessionLocal", TestSession)
 
     # import 시점에 복사된 경로도 교체 — 안 하면 테스트가 실제 data/indexes·uploads 를 지운다
     monkeypatch.setattr(services.document_service, "UPLOADS_DIR", tmp_dirs["uploads"])

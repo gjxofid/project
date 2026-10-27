@@ -1,5 +1,5 @@
 from sqlalchemy import (
-    Column, Integer, String, Text, DateTime, Enum, ForeignKey, func
+    Column, Integer, String, Text, DateTime, Date, Enum, ForeignKey, func
 )
 import enum
 from database import Base
@@ -81,6 +81,27 @@ class Contact(Base):
     email      = Column(String(255), nullable=True)
     phone      = Column(String(50), nullable=True)
     created_at = Column(DateTime, default=func.now())
+
+
+class FollowUpStatus(str, enum.Enum):
+    WAITING     = "WAITING"
+    IN_PROGRESS = "IN_PROGRESS"
+    DONE        = "DONE"
+
+
+class FollowUp(Base):
+    """PLAN_15 M3 — 회신 대기 업무 상태."""
+    __tablename__ = "followups"
+
+    id         = Column(Integer, primary_key=True, autoincrement=True)
+    contact_id = Column(Integer, ForeignKey("contacts.id", ondelete="CASCADE"), nullable=True)
+    to_email   = Column(String(255), nullable=False)
+    subject    = Column(String(500), nullable=False)
+    situation  = Column(String(50), nullable=False)
+    status     = Column(Enum(FollowUpStatus), nullable=False, default=FollowUpStatus.WAITING)
+    due_date   = Column(Date, nullable=False)
+    created_at = Column(DateTime, default=func.now())
+    done_at    = Column(DateTime, nullable=True)
 
 
 class QueryDisambiguationLog(Base):

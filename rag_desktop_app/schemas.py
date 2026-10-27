@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from typing import Optional, List
-from datetime import datetime
+from datetime import datetime, date
 
 
 @dataclass
@@ -80,3 +80,30 @@ class ContactSchema:
     email: Optional[str] = None
     phone: Optional[str] = None
     created_at: Optional[datetime] = None
+
+
+@dataclass
+class FollowUpSchema:
+    id: int
+    to_email: str
+    subject: str
+    situation: str
+    status: str
+    due_date: date
+    contact_id: Optional[int] = None
+    created_at: Optional[datetime] = None
+    done_at: Optional[datetime] = None
+
+    @classmethod
+    def model_validate(cls, obj) -> "FollowUpSchema":
+        return cls(
+            id=obj.id,
+            to_email=obj.to_email,
+            subject=obj.subject,
+            situation=obj.situation,
+            status=obj.status.value if hasattr(obj.status, "value") else obj.status,
+            due_date=obj.due_date,
+            contact_id=obj.contact_id,
+            created_at=obj.created_at,
+            done_at=obj.done_at,
+        )

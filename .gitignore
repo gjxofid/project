@@ -28,3 +28,7 @@ rag_desktop_app/.vscode/
 # 참고용 스크린샷 (루트에 두는 이미지는 커밋하지 않음)
 /*.jpg
 /*.png
+
+# Claude Code 개인 로컬 설정 (권한 등 — 커밋하지 않음)
+.claude/settings.local.json
+**/.claude/settings.local.json

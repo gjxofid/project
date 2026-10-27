@@ -159,6 +159,7 @@ class ContactPanel(QWidget):
     """대시보드 오른쪽 주요 연락처 패널."""
 
     status_updated = Signal(str)
+    mail_sent = Signal()  # M3: 메일 보낸 뒤 followup_card 갱신용
 
     def __init__(self):
         super().__init__()
@@ -271,7 +272,9 @@ class ContactPanel(QWidget):
         if contact.email:
             from gui.mail_compose_dialog import MailComposeDialog
             self.status_updated.emit(f"{contact.name}에게 메일 쓰기")
-            MailComposeDialog(contact, self.window()).exec()
+            dlg = MailComposeDialog(contact, self.window())
+            if dlg.exec() == QDialog.Accepted:
+                self.mail_sent.emit()
         else:
             QApplication.clipboard().setText(contact.phone or "")
             self.status_updated.emit(f"{contact.name}: 메일 주소가 없어 전화번호를 복사했습니다")

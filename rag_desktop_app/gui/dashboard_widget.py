@@ -14,6 +14,7 @@ from gui import icons
 from gui.animated_progress import CountUpLabel
 from gui.hover_fx import add_hover_lift
 from gui.contact_widget import ContactPanel
+from gui.followup_card import FollowUpCard
 from services.document_service import get_all_documents, search_documents_by_name
 
 
@@ -247,7 +248,11 @@ class DashboardWidget(QWidget):
         side.setFixedWidth(340)
         side_layout = QVBoxLayout(side)
         side_layout.setContentsMargins(12, 16, 32, 32)
+        side_layout.setSpacing(12)
+        self.followup_card = FollowUpCard()
+        side_layout.addWidget(self.followup_card)
         self.contact_panel = ContactPanel()
+        self.contact_panel.mail_sent.connect(self.followup_card.refresh)
         side_layout.addWidget(self.contact_panel)
         outer.addWidget(side)
 
@@ -420,6 +425,7 @@ class DashboardWidget(QWidget):
         self._search_results_card.setVisible(True)
 
     def refresh(self, *args):
+        self.followup_card.refresh()
         docs = get_all_documents()
 
         self.card_total.set_value(len(docs))

@@ -10,12 +10,14 @@ import sys
 from pathlib import Path
 from typing import Dict, List
 
+from datetime import date
+
 from PySide6.QtWidgets import (
     QDialog, QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QFormLayout, QLabel,
     QLineEdit, QPlainTextEdit, QPushButton, QButtonGroup, QScrollArea, QFrame,
-    QFileDialog, QMessageBox, QApplication,
+    QFileDialog, QMessageBox, QApplication, QCheckBox, QDateEdit,
 )
-from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtCore import Qt, QTimer, QUrl, QDate
 from PySide6.QtGui import QDesktopServices
 
 from config import load_settings, save_settings
@@ -23,6 +25,7 @@ from core import mail_composer as mc
 from gui import icons
 from schemas import ContactSchema
 from services import mail_service
+from services import followup_service
 
 _ACCENT = "#7A5534"
 _LEVEL_COLOR = {"error": "#B4442E", "warning": "#C28A2C", "info": "#7D6F65"}
@@ -63,6 +66,7 @@ class MailComposeDialog(QDialog):
         self._attachments: List[Path] = []
         self._programmatic = False
         self._user_edited = False
+        self._followup_date_user_edited = False
         self._worker = None
         self._suggest_timer = QTimer(self, singleShot=True, interval=350)
         self._suggest_timer.timeout.connect(self._refresh_suggestions)
@@ -74,6 +78,7 @@ class MailComposeDialog(QDialog):
         self._rebuild_fields()
         self._refresh_attachments()
         self._apply_draft()
+        self._reset_followup_defaults()
 
     # ── UI ──────────────────────────────────────────────────────────────────
 
@@ -245,6 +250,21 @@ class MailComposeDialog(QDialog):
         right.addWidget(checks)
 
         # 버튼
+        # 회신 대기 체크박스 + 날짜
+        followup_row = QHBoxLayout()
+        self._followup_chk = QCheckBox("회신 기다리기")
+        self._followup_chk.setStyleSheet("color: #6B5E55; font-size: 12px;")
+        self._followup_date = QDateEdit()
+        self._followup_date.setCalendarPopup(True)
+        self._followup_date.setDisplayFormat("yyyy-MM-dd")
+        self._followup_date.setFixedHeight(32)
+        self._followup_chk.toggled.connect(self._followup_date.setVisible)
+        self._followup_date.dateChanged.connect(lambda _: setattr(self, "_followup_date_user_edited", True))
+        followup_row.addWidget(self._followup_chk)
+        followup_row.addWidget(self._followup_date)
+        followup_row.addStretch()
+        right.addLayout(followup_row)
+
         bottom = QHBoxLayout()
         bottom.addStretch()
         copy_btn = QPushButton("복사")
@@ -305,6 +325,7 @@ class MailComposeDialog(QDialog):
         self._situation = key
         self._rebuild_fields()
         self._apply_draft()
+        self._reset_followup_defaults()
 
     def _on_tone(self, tone: str):
         self._tone = tone
@@ -313,6 +334,8 @@ class MailComposeDialog(QDialog):
     def _on_field(self, key: str, text: str):
         self._values[key] = text
         self._apply_draft()
+        if key == "due":
+            self._recalc_due_date()
 
     def _on_input_changed(self, *args):
         self._apply_draft()
@@ -465,6 +488,23 @@ class MailComposeDialog(QDialog):
         QApplication.clipboard().setText(f"{self.subject_edit.text()}\n\n{self.body_edit.toPlainText()}")
         self.ai_status.setText("✓ 제목과 본문을 복사했어요")
 
+    def _reset_followup_defaults(self):
+        checked = followup_service.should_followup(self._situation)
+        self._followup_chk.setChecked(checked)
+        self._followup_date_user_edited = False
+        self._recalc_due_date()
+        self._followup_date.setVisible(checked)
+
+    def _recalc_due_date(self):
+        """'due' 입력칸 값에서 날짜 파싱, 없으면 상황별 기본값. 사용자가 직접 바꿨으면 무시."""
+        if self._followup_date_user_edited:
+            return
+        due_text = self._values.get("due", "")
+        due = followup_service.parse_due(due_text, date.today(), self._situation)
+        self._followup_date_user_edited = False  # parse 후 dateChanged 신호 무시
+        self._followup_date.setDate(QDate(due.year, due.month, due.day))
+        self._followup_date_user_edited = False
+
     def _on_send(self):
         issues = self._issues()
         warnings = [i for i in issues if i.level == "warning"]
@@ -483,4 +523,16 @@ class MailComposeDialog(QDialog):
             QMessageBox.information(
                 self, "첨부 파일",
                 f"메일 앱이 열렸어요.\n첨부 파일 {len(self._attachments)}개를 Finder에서 메일 창으로 끌어다 놓아 주세요.")
+        if self._followup_chk.isChecked():
+            try:
+                qd = self._followup_date.date()
+                followup_service.create(
+                    to_email=self.to_edit.text(),
+                    subject=self.subject_edit.text(),
+                    situation=self._situation,
+                    due_date=date(qd.year(), qd.month(), qd.day()),
+                    contact_id=self._contact.id if self._contact else None,
+                )
+            except Exception:
+                QMessageBox.warning(self, "알림", "업무 상태를 저장하지 못했어요.")
         self.accept()
