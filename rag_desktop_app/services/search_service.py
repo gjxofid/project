@@ -37,6 +37,15 @@ def _korean_tokenize(text: str) -> list[str]:
     return tokens if tokens else text.split()
 
 
+def _index_usable(index, query_vector) -> bool:
+    """색인과 질문 벡터의 차원이 같고 비어 있지 않아야 검색할 수 있다.
+
+    설정에서 임베딩 모델을 바꾸면 기존 문서 색인(예: 384차원)과 새 질문 벡터의 차원이 달라져
+    faiss 가 AssertionError 로 전체 검색을 멈춘다 — 그런 문서는 '다시 처리' 전까지 건너뛴다.
+    """
+    return index.ntotal > 0 and index.d == query_vector.shape[1]
+
+
 def search(
     query: str,
     doc_id: Optional[int] = None,           # 단일 문서 필터 (하위 호환)
@@ -90,6 +99,8 @@ def _faiss_search(
             try:
                 index = load_index(doc.id)
             except FileNotFoundError:
+                continue
+            if not _index_usable(index, query_vector):
                 continue
 
             k = min(top_k, index.ntotal)
@@ -166,6 +177,8 @@ def _hybrid_search(
             try:
                 index = load_index(doc.id)
             except FileNotFoundError:
+                continue
+            if not _index_usable(index, query_vector):
                 continue
 
             k = min(search_k, index.ntotal)

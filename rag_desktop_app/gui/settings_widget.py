@@ -180,7 +180,7 @@ class SettingsWidget(QWidget):
     def _save(self):
         from config import save_settings, load_settings
         settings = load_settings()
-        settings.update({
+        new = {
             "llm_model_name": self.llm_model.text().strip() or "Qwen/Qwen2.5-3B-Instruct",
             "embedding_model_name": self.emb_model.text().strip() or "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "llm_max_new_tokens": self.max_tokens.value(),
@@ -191,10 +191,31 @@ class SettingsWidget(QWidget):
             "disambiguate_enabled": self.disambig_enabled.isChecked(),
             "disambiguate_max_tokens": self.disambig_max_tokens.value(),
             "disambiguate_max_nouns": self.disambig_max_nouns.value(),
-        })
+        }
+
+        # 문서 색인에 쓰인 값 — 바꾸면 기존 문서는 다시 처리 전까지 검색에서 빠지거나 섞인다
+        reindex = [k for k in ("embedding_model_name", "chunk_size", "chunk_overlap")
+                   if settings.get(k) != new[k]]
+        if reindex and QMessageBox.question(
+            self, "문서를 다시 처리해야 해요",
+            "임베딩 모델이나 청크 크기를 바꾸면, 기존 문서는 새 방식으로 다시 처리하기 전까지\n"
+            "검색에서 빠지거나 예전 방식과 섞여요.\n\n"
+            "저장한 뒤 앱을 다시 시작하고, 문서 목록의 '모든 문서 다시 처리'를 눌러 주세요.\n\n"
+            "저장할까요?",
+        ) != QMessageBox.Yes:
+            return
+
+        notes = ["앱을 다시 시작하면 적용돼요."]
+        default_llm = "Qwen/Qwen2.5-3B-Instruct"
+        if new["llm_model_name"] != default_llm and settings.get("llm_model_name") == default_llm:
+            notes.append("기본 모델이 아니면 빠른 MLX 실행 대신 느린 방식(메모리 약 2배)으로 동작해요.")
+        if reindex:
+            notes.append("다시 시작한 뒤 '모든 문서 다시 처리'를 잊지 마세요.")
+
+        settings.update(new)
         try:
             save_settings(settings)
-            QMessageBox.information(self, "저장 완료", "설정이 저장되었습니다.\n모델명 변경은 앱 재시작 후 적용됩니다.")
+            QMessageBox.information(self, "저장 완료", "설정을 저장했어요.\n" + "\n".join(notes))
         except Exception as e:
             QMessageBox.critical(self, "저장 실패", str(e))
 

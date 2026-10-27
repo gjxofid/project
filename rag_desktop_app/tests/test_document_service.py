@@ -139,3 +139,29 @@ def test_hybrid_search_ranks_across_documents(test_db, monkeypatch):
 
     got = ss.search("견적 금액", top_k=2)
     assert [r.document_id for r in got] == [a_id, a_id]
+
+
+def test_search_skips_index_with_other_dimension(test_db, monkeypatch):
+    """임베딩 모델을 바꿔 색인(2차원)과 질문(3차원) 차원이 다르면 그 문서만 건너뛴다 — 전체 검색이 멈추지 않게."""
+    faiss = pytest.importorskip("faiss")
+    pytest.importorskip("rank_bm25")
+    import services.search_service as ss
+
+    db = database.SessionLocal()
+    old, new = _doc(db, "옛 모델.pdf"), _doc(db, "새 모델.pdf")
+    for d in (old, new):
+        db.add(models.Chunk(document_id=d.id, content="견적 금액 안내", page_num=1, chunk_index=0,
+                            token_count=3, vector_index=0))
+    db.commit()
+    idx_old, idx_new = faiss.IndexFlatIP(2), faiss.IndexFlatIP(3)
+    idx_old.add(np.array([[1.0, 0.0]], dtype=np.float32))
+    idx_new.add(np.array([[1.0, 0.0, 0.0]], dtype=np.float32))
+    indexes = {old.id: idx_old, new.id: idx_new}
+    new_id = new.id
+    db.close()
+    monkeypatch.setattr(ss, "embed_query", lambda q: np.array([1.0, 0.0, 0.0], dtype=np.float32))
+    monkeypatch.setattr(ss, "load_index", lambda doc_id: indexes[doc_id])
+
+    for hybrid in (True, False):
+        got = ss.search("견적", top_k=5, use_hybrid=hybrid)
+        assert {r.document_id for r in got} == {new_id}
