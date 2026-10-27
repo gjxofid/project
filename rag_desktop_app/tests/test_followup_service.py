@@ -123,3 +123,36 @@ def test_mail_sent_signal_emits_on_accepted(test_db, monkeypatch):
         panel._open_contact(contact)
 
     assert len(emitted) == 1
+
+
+def test_list_open_carries_contact_name(test_db):
+    """카드는 메일 주소가 아니라 연락처 이름을 보여준다 — 연락처가 없으면 None."""
+    from models import Contact
+    from database import SessionLocal
+
+    with SessionLocal() as db:
+        c = Contact(name="김지도 교수님", email="prof@univ.ac.kr")
+        db.add(c)
+        db.commit()
+        cid = c.id
+    today = date.today()
+    followup_service.create(to_email="prof@univ.ac.kr", subject="견적", situation="quote",
+                            due_date=today, contact_id=cid)
+    followup_service.create(to_email="x@y.com", subject="자유", situation="free",
+                            due_date=today + timedelta(days=1))
+    items = followup_service.list_open()
+    assert [(i.contact_name, i.to_email) for i in items] == [
+        ("김지도 교수님", "prof@univ.ac.kr"), (None, "x@y.com")]
+
+
+def test_reopen_clears_done_at(test_db):
+    from database import SessionLocal
+    from models import FollowUp
+
+    fu = followup_service.create(to_email="a@b.com", subject="s", situation="quote",
+                                 due_date=date.today())
+    followup_service.set_status(fu.id, FollowUpStatus.DONE)
+    followup_service.set_status(fu.id, FollowUpStatus.IN_PROGRESS)
+    with SessionLocal() as db:
+        row = db.get(FollowUp, fu.id)
+        assert row.status == FollowUpStatus.IN_PROGRESS and row.done_at is None

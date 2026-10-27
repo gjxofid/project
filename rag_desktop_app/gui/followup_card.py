@@ -3,8 +3,9 @@ from datetime import date
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMenu,
+    QDialog, QDateEdit, QDialogButtonBox,
 )
-from PySide6.QtCore import Qt, Signal
+from PySide6.QtCore import Qt, Signal, QDate
 
 from models import FollowUpStatus
 from services import followup_service
@@ -62,16 +63,21 @@ class FollowUpCard(QWidget):
             row = QHBoxLayout()
             row.setSpacing(6)
 
-            name_lbl = QLabel(fu.to_email)
-            name_lbl.setStyleSheet("font-size: 12px; background: transparent;")
-            name_lbl.setMaximumWidth(120)
-            name_lbl.setToolTip(fu.subject)
+            name = fu.contact_name or fu.to_email
+            name_lbl = QLabel(name if len(name) <= 10 else name[:9] + "…")
+            name_lbl.setStyleSheet("font-size: 12px; font-weight: bold; background: transparent;")
+            name_lbl.setToolTip(f"{fu.to_email}\n{fu.subject}")
             row.addWidget(name_lbl)
 
             subj_text = fu.subject[:18] + "…" if len(fu.subject) > 18 else fu.subject
             subj = QLabel(subj_text)
             subj.setStyleSheet(f"color: {_MUTED}; font-size: 11px; background: transparent;")
             row.addWidget(subj, stretch=1)
+
+            if fu.status == FollowUpStatus.IN_PROGRESS.value:
+                doing = QLabel("진행 중")
+                doing.setStyleSheet("color: #7A5534; font-size: 11px; font-weight: bold; background: transparent;")
+                row.addWidget(doing)
 
             delta = (fu.due_date - today).days
             if delta < 0:
@@ -86,23 +92,49 @@ class FollowUpCard(QWidget):
             more_btn.setFixedSize(28, 22)
             more_btn.setStyleSheet("background: transparent; color: #888; border: none; font-size: 14px;")
             more_btn.setCursor(Qt.PointingHandCursor)
-            more_btn.clicked.connect(lambda _, fid=fu.id, btn=more_btn: self._show_menu(fid, btn))
+            more_btn.setToolTip("상태 · 날짜 바꾸기")
+            more_btn.clicked.connect(lambda _, f=fu, btn=more_btn: self._show_menu(f, btn))
             row.addWidget(more_btn)
 
             wrapper = QWidget()
             wrapper.setLayout(row)
             self._layout.addWidget(wrapper)
 
-    def _show_menu(self, followup_id: int, btn: QPushButton):
+    def _show_menu(self, fu, btn: QPushButton):
         menu = QMenu(self)
-        menu.addAction("진행 중으로 변경").triggered.connect(
-            lambda: self._set_status(followup_id, FollowUpStatus.IN_PROGRESS))
+        if fu.status == FollowUpStatus.IN_PROGRESS.value:
+            menu.addAction("회신 대기로 되돌리기").triggered.connect(
+                lambda: self._set_status(fu.id, FollowUpStatus.WAITING))
+        else:
+            menu.addAction("진행 중으로 변경").triggered.connect(
+                lambda: self._set_status(fu.id, FollowUpStatus.IN_PROGRESS))
         menu.addAction("완료").triggered.connect(
-            lambda: self._set_status(followup_id, FollowUpStatus.DONE))
+            lambda: self._set_status(fu.id, FollowUpStatus.DONE))
+        menu.addAction("날짜 바꾸기…").triggered.connect(lambda: self._change_due(fu))
         menu.addSeparator()
         menu.addAction("삭제").triggered.connect(
-            lambda: self._delete(followup_id))
+            lambda: self._delete(fu.id))
         menu.exec(btn.mapToGlobal(btn.rect().bottomLeft()))
+
+    def _change_due(self, fu):
+        """달력에서 다음 할 일 날짜를 고른다."""
+        dlg = QDialog(self)
+        dlg.setWindowTitle("다음 할 일 날짜")
+        lay = QVBoxLayout(dlg)
+        lay.addWidget(QLabel(f"{fu.contact_name or fu.to_email} — {fu.subject}"))
+        edit = QDateEdit(QDate(fu.due_date.year, fu.due_date.month, fu.due_date.day))
+        edit.setCalendarPopup(True)
+        edit.setDisplayFormat("yyyy-MM-dd")
+        lay.addWidget(edit)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        lay.addWidget(buttons)
+        if dlg.exec() == QDialog.Accepted:
+            d = edit.date()
+            followup_service.set_due(fu.id, date(d.year(), d.month(), d.day()))
+            self.refresh()
+            self.refreshed.emit()
 
     def _set_status(self, followup_id: int, status: FollowUpStatus):
         followup_service.set_status(followup_id, status)

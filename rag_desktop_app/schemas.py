@@ -93,10 +93,12 @@ class FollowUpSchema:
     contact_id: Optional[int] = None
     created_at: Optional[datetime] = None
     done_at: Optional[datetime] = None
+    contact_name: Optional[str] = None   # 카드에 보일 이름 — 연락처가 없으면 None (메일 주소로 대신)
 
     @classmethod
-    def model_validate(cls, obj) -> "FollowUpSchema":
+    def model_validate(cls, obj, contact_name: Optional[str] = None) -> "FollowUpSchema":
         return cls(
+            contact_name=contact_name,
             id=obj.id,
             to_email=obj.to_email,
             subject=obj.subject,

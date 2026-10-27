@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from typing import List, Optional
 
 from database import SessionLocal
-from models import FollowUp, FollowUpStatus
+from models import Contact, FollowUp, FollowUpStatus
 from schemas import FollowUpSchema
 
 # 날짜 패턴: "N월 N일" or "N/N"
@@ -69,17 +69,18 @@ def create(
 
 
 def list_open(limit: int = 20) -> List[FollowUpSchema]:
-    """WAITING·IN_PROGRESS 항목을 기한순(오래된 것 먼저)으로 반환."""
+    """WAITING·IN_PROGRESS 항목을 기한순(오래된 것 먼저)으로 반환. 연락처 이름을 함께 싣는다."""
     from sqlalchemy import asc
     with SessionLocal() as db:
         rows = (
-            db.query(FollowUp)
+            db.query(FollowUp, Contact.name)
+            .outerjoin(Contact, Contact.id == FollowUp.contact_id)
             .filter(FollowUp.status != FollowUpStatus.DONE)
-            .order_by(asc(FollowUp.due_date))
+            .order_by(asc(FollowUp.due_date), asc(FollowUp.id))
             .limit(limit)
             .all()
         )
-        return [FollowUpSchema.model_validate(r) for r in rows]
+        return [FollowUpSchema.model_validate(fu, contact_name=name) for fu, name in rows]
 
 
 def set_status(followup_id: int, status: FollowUpStatus) -> None:
@@ -88,8 +89,8 @@ def set_status(followup_id: int, status: FollowUpStatus) -> None:
         fu = db.get(FollowUp, followup_id)
         if fu:
             fu.status = status
-            if status == FollowUpStatus.DONE:
-                fu.done_at = datetime.now()
+            # 완료로 바꿀 때만 시각을 남기고, 다시 열면 지운다
+            fu.done_at = datetime.now() if status == FollowUpStatus.DONE else None
             db.commit()
 
 
