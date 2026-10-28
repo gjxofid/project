@@ -5,10 +5,10 @@ ML 패키지가 없는 환경에서는 import 시 즉시 실패하므로, *사�
 
 옵션:
   --golden PATH         (default: eval/golden_docusearch.yaml)
-  --baseline PATH       (default: eval/baseline.json)
+  --baseline PATH       (default: eval/baseline_docusearch.json)
   --update-baseline     실행 결과를 baseline 으로 저장
   --check               baseline 대비 회귀가 있으면 exit code 1
-  --top-k N             검색 top-k (default 5)
+  --top-k N             검색 top-k (default: 설정의 rag_top_k — 앱 Q&A 와 같은 값)
 """
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def _print_progress(i: int, total: int, r: RunResult) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="eval.cli", description="Sealed Eval runner")
     p.add_argument("--golden", default=os.path.join(_HERE, "golden_docusearch.yaml"))
-    p.add_argument("--baseline", default=os.path.join(_HERE, "baseline.json"))
+    p.add_argument("--baseline", default=os.path.join(_HERE, "baseline_docusearch.json"))  # 기본 골든셋의 기준점
     p.add_argument("--update-baseline", action="store_true")
     p.add_argument("--check", action="store_true")
     from config import load_settings

@@ -170,3 +170,9 @@ def test_parse_due_dash_format():
 def test_parse_due_dot_format():
     today = date(2026, 10, 27)
     assert followup_service.parse_due("11.2 까지", today) == date(2026, 11, 2)
+
+
+def test_parse_due_dotted_year_and_korean_year():
+    today = date(2026, 10, 27)
+    assert followup_service.parse_due("2026.11.02", today) == date(2026, 11, 2)
+    assert followup_service.parse_due("2026년 11월 2일(월)", today) == date(2026, 11, 2)
