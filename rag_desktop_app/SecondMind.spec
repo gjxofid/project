@@ -161,6 +161,11 @@ try:
     for _pkg in ("mlx", "mlx_lm", "pymupdf", "kss", "pecab",
                  "jamo", "kollocate", "koparadigm", "cmudict"):
         _d, _b, _h = collect_all(_pkg)
+        if _pkg == "pymupdf":
+            # 레이아웃 분석(ONNX ~50MB)은 쓰지 않는다 — get_text 결과는 동일(해시 비교 확인)하고
+            # import 가 0.5s → 0.15s. pymupdf 는 layout 이 없으면 ImportError 를 잡고 그냥 넘어간다
+            _d = [x for x in _d if "pymupdf/layout" not in x[0].replace("\\", "/")]
+            _h = [m for m in _h if not m.startswith("pymupdf.layout")]
         datas += _d
         binaries += _b
         hiddenimports += _h
@@ -211,6 +216,10 @@ excludes = [
     "jupyter",
     "notebook",
     "pytest",
+    # PyMuPDF 2.0 이 함께 설치하는 레이아웃 분석 · LLM 변환 — 앱은 get_text 만 쓴다
+    "pymupdf.layout",
+    "pymupdf4llm",
+    "onnxruntime",
     "tkinter",
     "_tkinter",
 ]
