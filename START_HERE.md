@@ -17,12 +17,13 @@
 | W4 | 메일 도우미 M1 — 템플릿 · 말투 · 로컬 AI · 첨부 추천 · 검수 (PLAN_15) | ✅ 코드/테스트 — 수동 확인 남음 |
 | **W5** | **업무 상태 (M3) ✅ · 메일 계정 연결 (M2) · 통합 점검 · 데모** | **← 진행 중** |
 
-`pytest -q` → **275/275 PASS**.
+`pytest -q` → **279/279 PASS**. 통합 점검(실제 모델 · 임시 데이터 폴더) 6/6 — 업로드 · 채팅 이어서 묻기 · 요약 · 회신 대기 · 재처리/삭제 · 전체 화면 이동.
 
 > 2026-10-27: 전체 감사 버그 수정 · 카드 호버 효과 · Q&A 스트리밍 · 앱 시작 시 모델 미리 로드 ·
 > LLM 을 Apple Silicon 에서 **MLX 8bit** 로 실행 (M1 실측 8.7 → 17 tok/s, 로딩 15s → 2s) · 새 앱 아이콘.
 > 이후: 문서 다시 처리 · Q&A 메신저형 대화 + 이어서 묻기 · 오프라인 즉시 시작(로컬 캐시 우선) ·
 > M3 업무 상태(대시보드 '회신 기다리는 메일') · 설정 안전장치. 골든셋 기준점 `eval/baseline_docusearch.json` 70%.
+> 2026-10-28: 감사 #1~#8 (다중 업로드 크래시 · 설정 원자적 저장 · BM25 캐시 등) · PyMuPDF 레이아웃 제외(앱 1.4GB).
 
 ---
 
@@ -91,7 +92,8 @@ $ ~/.venvs/secondmind/bin/python -m pytest -q
 
 1. 사용자 수동 확인: PLAN_13 T5, PLAN_14 T4, PLAN_15 T5 · T7(업무 상태) — 바탕화면 앱에서
 2. W5 — M2 메일 계정 연결 (IMAP/SMTP · 키체인) — 실제 계정으로 사용자와 함께
-3. 정리 후보 (사용자 확인 필요): 예전 float16 Qwen 캐시 2벌 11.6GB · PyMuPDF 레이아웃/onnxruntime 120MB · 볼트 잔재 · golden_v0 견본
+3. 정리 후보 (사용자 확인 필요): 예전 float16 Qwen 캐시 2벌 11.6GB · 볼트 잔재 (`vault/` · `vault_config.json`)
+   — PyMuPDF 레이아웃은 제외 완료, golden_v0 는 W1 형식 시드로 유지
    (출하 빌드 → `~/Desktop/SecondMind.app`)
 4. 빌드 앱 데이터·로그: `~/Library/Application Support/SecondMind/` (`logs/` 에 모델 로딩·오류 기록)
 
