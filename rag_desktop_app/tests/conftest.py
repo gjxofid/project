@@ -65,6 +65,7 @@ def test_db(tmp_dirs, monkeypatch):
     monkeypatch.setattr(services.document_service, "INDEXES_DIR", tmp_dirs["indexes"])
     monkeypatch.setattr(services.index_service, "INDEXES_DIR", tmp_dirs["indexes"])
     monkeypatch.setattr(services.index_service, "_index_cache", {})
+    monkeypatch.setattr(services.search_service, "_bm25_cache", {})
 
     yield test_engine
 

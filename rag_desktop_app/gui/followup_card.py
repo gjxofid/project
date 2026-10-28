@@ -5,7 +5,7 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QMenu,
     QDialog, QDateEdit, QDialogButtonBox,
 )
-from PySide6.QtCore import Qt, Signal, QDate
+from PySide6.QtCore import Qt, QDate
 
 from models import FollowUpStatus
 from services import followup_service
@@ -28,8 +28,6 @@ def _badge(text: str, color: str) -> QLabel:
 class FollowUpCard(QWidget):
     """대시보드 오른쪽: 회신 대기 항목 최대 5줄."""
 
-    refreshed = Signal()
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("section_card")
@@ -50,13 +48,16 @@ class FollowUpCard(QWidget):
         title.setStyleSheet(f"color: {_MUTED}; font-size: 12px; font-weight: bold; background: transparent;")
         self._layout.addWidget(title)
 
-        items = followup_service.list_open(limit=5)
-        if not items:
+        fetched = followup_service.list_open(limit=6)
+        if not fetched:
             empty = QLabel("회신 기다리는 메일이 없어요")
             empty.setStyleSheet(f"color: {_MUTED}; font-size: 12px; background: transparent;")
             empty.setAlignment(Qt.AlignCenter)
             self._layout.addWidget(empty)
             return
+
+        items = fetched[:5]
+        extra = len(fetched) - 5  # 6번째가 있으면 extra=1, 없으면 ≤0
 
         today = date.today()
         for fu in items:
@@ -100,6 +101,12 @@ class FollowUpCard(QWidget):
             wrapper.setLayout(row)
             self._layout.addWidget(wrapper)
 
+        if extra > 0:
+            more = QLabel(f"외 {extra}건 더 있어요")
+            more.setStyleSheet(f"color: {_MUTED}; font-size: 11px; background: transparent;")
+            more.setAlignment(Qt.AlignRight)
+            self._layout.addWidget(more)
+
     def _show_menu(self, fu, btn: QPushButton):
         menu = QMenu(self)
         if fu.status == FollowUpStatus.IN_PROGRESS.value:
@@ -134,7 +141,6 @@ class FollowUpCard(QWidget):
             d = edit.date()
             followup_service.set_due(fu.id, date(d.year(), d.month(), d.day()))
             self.refresh()
-            self.refreshed.emit()
 
     def _set_status(self, followup_id: int, status: FollowUpStatus):
         followup_service.set_status(followup_id, status)

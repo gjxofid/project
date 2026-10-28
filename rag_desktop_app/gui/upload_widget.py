@@ -248,8 +248,8 @@ class UploadWidget(QWidget):
         if dlg.exec() != QDialog.Accepted:
             return
 
-        # 이미 처리 중이면 대기열에 적재, 아니면 즉시 처리
-        if self._worker is not None and self._worker.isRunning():
+        # 이미 처리 중이거나 대기열이 있으면 적재, 아니면 즉시 처리
+        if self._queue or (self._worker is not None and self._worker.isRunning()):
             self._queue.append(file_path)
             self._update_queue_hint()
         else:

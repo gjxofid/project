@@ -4,7 +4,7 @@
 ML 패키지가 없는 환경에서는 import 시 즉시 실패하므로, *사용자 환경* 전용.
 
 옵션:
-  --golden PATH         (default: eval/golden_v0.yaml)
+  --golden PATH         (default: eval/golden_docusearch.yaml)
   --baseline PATH       (default: eval/baseline.json)
   --update-baseline     실행 결과를 baseline 으로 저장
   --check               baseline 대비 회귀가 있으면 exit code 1
@@ -61,7 +61,7 @@ def _print_progress(i: int, total: int, r: RunResult) -> None:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="eval.cli", description="Sealed Eval runner")
-    p.add_argument("--golden", default=os.path.join(_HERE, "golden_v0.yaml"))
+    p.add_argument("--golden", default=os.path.join(_HERE, "golden_docusearch.yaml"))
     p.add_argument("--baseline", default=os.path.join(_HERE, "baseline.json"))
     p.add_argument("--update-baseline", action="store_true")
     p.add_argument("--check", action="store_true")

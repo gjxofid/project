@@ -7,8 +7,8 @@ from database import SessionLocal
 from models import Contact, FollowUp, FollowUpStatus
 from schemas import FollowUpSchema
 
-# 날짜 패턴: "N월 N일" or "N/N"
-_DATE_RE = re.compile(r"(\d{1,2})[월/][\s]*(\d{1,2})일?")
+# 날짜 패턴: "N월 N일", "N/N", "N-N", "N.N", "YYYY/N/N", "YYYY-N-N"
+_DATE_RE = re.compile(r"(?:\d{4}[-/])?(\d{1,2})[월/\-\.][\s]*(\d{1,2})일?")
 
 # 상황별 기본 대기 일수
 _DEFAULT_DAYS = {

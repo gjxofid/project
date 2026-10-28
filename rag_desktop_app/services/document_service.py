@@ -65,7 +65,7 @@ def search_documents_by_name(query: str) -> List[DocumentSchema]:
     try:
         docs = (
             db.query(Document)
-            .filter(Document.filename.ilike(f"%{query}%"))
+            .filter(Document.filename.ilike(f"%{query.replace('%', r'\%').replace('_', r'\_')}%", escape="\\"))
             .order_by(Document.created_at.desc())
             .all()
         )
@@ -137,6 +137,8 @@ def delete_document(doc_id: int) -> bool:
             _index_cache.pop(doc_id, None)
         except Exception:
             pass
+        from services.search_service import invalidate_bm25_cache
+        invalidate_bm25_cache()
         return True
     except Exception:
         db.rollback()
@@ -173,6 +175,8 @@ def reset_for_reprocess(doc_id: int) -> bool:
         _index_cache.pop(doc_id, None)
     except Exception:
         pass
+    from services.search_service import invalidate_bm25_cache
+    invalidate_bm25_cache()
     return True
 
 

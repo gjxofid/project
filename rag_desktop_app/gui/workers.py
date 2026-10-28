@@ -106,6 +106,8 @@ class DocumentProcessWorker(QThread):
 
             # 최종
             update_status(self.doc_id, "READY")
+            from services.search_service import invalidate_bm25_cache
+            invalidate_bm25_cache()
             self.stage.emit("done")
             self.percent.emit(100.0)
             self.progress.emit("✓ 처리 완료")

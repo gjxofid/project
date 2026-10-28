@@ -14,6 +14,14 @@ from schemas import ChunkResult
 from services.embedding_service import embed_query
 from services.index_service import load_index
 
+# BM25 캐시: frozenset(doc_id) → (all_chunks list, BM25Okapi object)
+# 문서 추가·삭제·재처리 시 invalidate_bm25_cache() 로 비운다
+_bm25_cache: dict = {}
+
+
+def invalidate_bm25_cache() -> None:
+    _bm25_cache.clear()
+
 
 def _korean_tokenize(text: str) -> list[str]:
     """
@@ -215,9 +223,15 @@ def _hybrid_search(
             faiss_ranks[r.chunk_id] = rank
             candidate_pool[r.chunk_id] = r
 
-        # ── BM25 검색 ──
+        # ── BM25 검색 (캐시: 문서 집합이 같으면 재구성 생략) ──
         if all_chunks:
-            bm25 = BM25Okapi([_korean_tokenize(c.content) for c, _ in all_chunks])
+            cache_key = frozenset(doc.id for doc in target_docs)
+            cached = _bm25_cache.get(cache_key)
+            if cached is None:
+                bm25 = BM25Okapi([_korean_tokenize(c.content) for c, _ in all_chunks])
+                _bm25_cache[cache_key] = (all_chunks, bm25)
+            else:
+                all_chunks, bm25 = cached  # 캐시 hit: DB 청크 재조회 결과 대신 캐시 사용
             bm25_scores = bm25.get_scores(query_tokens)
             bm25_indexed = sorted(
                 enumerate(bm25_scores), key=lambda x: x[1], reverse=True

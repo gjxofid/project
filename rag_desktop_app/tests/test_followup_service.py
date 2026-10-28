@@ -1,5 +1,4 @@
 """PLAN_15 M3 — followup_service 테스트."""
-import pytest
 from datetime import date, timedelta
 
 from services import followup_service
@@ -156,3 +155,18 @@ def test_reopen_clears_done_at(test_db):
     with SessionLocal() as db:
         row = db.get(FollowUp, fu.id)
         assert row.status == FollowUpStatus.IN_PROGRESS and row.done_at is None
+
+
+def test_parse_due_slash_format():
+    today = date(2026, 10, 27)
+    assert followup_service.parse_due("2026/11/02 까지", today) == date(2026, 11, 2)
+
+
+def test_parse_due_dash_format():
+    today = date(2026, 10, 27)
+    assert followup_service.parse_due("2026-11-02 마감", today) == date(2026, 11, 2)
+
+
+def test_parse_due_dot_format():
+    today = date(2026, 10, 27)
+    assert followup_service.parse_due("11.2 까지", today) == date(2026, 11, 2)

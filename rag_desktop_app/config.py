@@ -92,9 +92,11 @@ def load_settings() -> dict:
 
 
 def save_settings(settings: dict):
-    """현재 설정을 settings.json에 저장"""
-    with open(SETTINGS_FILE, "w", encoding="utf-8") as f:
+    """현재 설정을 settings.json에 저장 (임시 파일 → rename으로 원자적 쓰기)"""
+    tmp = SETTINGS_FILE.with_suffix(".tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
         json.dump(settings, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, SETTINGS_FILE)
 
 
 # 모듈 로드 시 설정 적용
