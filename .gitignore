@@ -32,3 +32,6 @@ rag_desktop_app/.vscode/
 # Claude Code 개인 로컬 설정 (권한 등 — 커밋하지 않음)
 .claude/settings.local.json
 **/.claude/settings.local.json
+
+# 발표 자료 (로컬 보관, 저장소 제외)
+SecondMind_졸업발표*.pdf
