@@ -27,13 +27,13 @@ from schemas import ContactSchema
 from services import mail_service
 from services import followup_service
 
-_ACCENT = "#7A5534"
-_LEVEL_COLOR = {"error": "#B4442E", "warning": "#C28A2C", "info": "#7D6F65"}
+_ACCENT = "#2F5D8A"
+_LEVEL_COLOR = {"error": "#B5473C", "warning": "#B9771F", "info": "#5F6B79"}
 
 
 def _section(title: str) -> QLabel:
     lbl = QLabel(title)
-    lbl.setStyleSheet("color: #6B5E55; font-size: 12px; font-weight: bold; background: transparent;")
+    lbl.setStyleSheet("color: #556170; font-size: 12px; font-weight: bold; background: transparent;")
     return lbl
 
 
@@ -73,7 +73,7 @@ class MailComposeDialog(QDialog):
 
         self.setWindowTitle("메일 쓰기")
         self.setMinimumSize(1080, 720)
-        self.setStyleSheet("QDialog { background: #F4EEE4; }")
+        self.setStyleSheet("QDialog { background: #ECEFF2; }")
         self._setup_ui()
         self._rebuild_fields()
         self._refresh_attachments()
@@ -188,7 +188,7 @@ class MailComposeDialog(QDialog):
         ev.addWidget(self.subject_edit)
         ev.addWidget(_section("본문"))
         self.body_edit = QPlainTextEdit()
-        self.body_edit.setStyleSheet("QPlainTextEdit { background: #FAF5EC; border: 1px solid #E0D4C2; "
+        self.body_edit.setStyleSheet("QPlainTextEdit { background: #F5F7F9; border: 1px solid #CED6DF; "
                                      "border-radius: 12px; padding: 12px; font-size: 14px; }")
         self.body_edit.textChanged.connect(self._on_text_edited)
         ev.addWidget(self.body_edit, stretch=1)
@@ -253,7 +253,7 @@ class MailComposeDialog(QDialog):
         # 회신 대기 체크박스 + 날짜
         followup_row = QHBoxLayout()
         self._followup_chk = QCheckBox("회신 기다리기")
-        self._followup_chk.setStyleSheet("color: #6B5E55; font-size: 12px;")
+        self._followup_chk.setStyleSheet("color: #556170; font-size: 12px;")
         self._followup_date = QDateEdit()
         self._followup_date.setCalendarPopup(True)
         self._followup_date.setDisplayFormat("yyyy-MM-dd")
@@ -291,7 +291,7 @@ class MailComposeDialog(QDialog):
             edit.setPlaceholderText(f.placeholder)
             edit.textChanged.connect(lambda text, k=f.key: self._on_field(k, text))
             lbl = QLabel(f.label)
-            lbl.setStyleSheet("color: #6B5E55; font-size: 12px; background: transparent;")
+            lbl.setStyleSheet("color: #556170; font-size: 12px; background: transparent;")
             self._fields_form.addRow(lbl, edit)
         self.quote_btn.setVisible(self._situation == "quote")
 
@@ -465,7 +465,7 @@ class MailComposeDialog(QDialog):
         _clear(self._check_list)
         if not issues:
             ok = QLabel("✓  문제 없어요 — 보낼 준비가 됐어요")
-            ok.setStyleSheet("color: #3B5E2B; font-size: 13px; font-weight: bold; background: transparent;")
+            ok.setStyleSheet("color: #2C5E46; font-size: 13px; font-weight: bold; background: transparent;")
             self._check_list.addWidget(ok)
         for issue in issues:
             row = QLabel(f"●  {issue.message}")

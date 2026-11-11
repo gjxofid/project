@@ -37,7 +37,7 @@ _PATHS = {
 
 
 @lru_cache(maxsize=256)
-def pixmap(name: str, color: str = "#2B231F", size: int = 18, ratio: float = 2.0) -> QPixmap:
+def pixmap(name: str, color: str = "#1C2633", size: int = 18, ratio: float = 2.0) -> QPixmap:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="{color}" '
            f'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_PATHS[name]}</svg>')
     px = QPixmap(int(size * ratio), int(size * ratio))
@@ -49,7 +49,7 @@ def pixmap(name: str, color: str = "#2B231F", size: int = 18, ratio: float = 2.0
     return px
 
 
-def icon(name: str, color: str = "#2B231F", size: int = 18) -> QIcon:
+def icon(name: str, color: str = "#1C2633", size: int = 18) -> QIcon:
     return QIcon(pixmap(name, color, size))
 
 

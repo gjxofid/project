@@ -55,6 +55,22 @@ def test_prompt_includes_recent_history_only():
     assert "사용자:" not in no_history                   # 대화가 없으면 블록도 없음
 
 
+def test_source_header_names_the_file_and_page():
+    """모델이 '파일 이름이 뭐냐'에 답하려면 출처 머리말에 파일명이 있어야 한다."""
+    chunk = ChunkResult(chunk_id=1, content="내용", page_num=7, score=1, document_id=2)
+    prompt, _ = rs._build_prompt("이 파일 내용 정리해줘", [chunk], names={2: "발표자료.pdf"})
+    assert "[출처 1 — 발표자료.pdf · 페이지 7]" in prompt
+
+
+def test_refusal_answer_is_left_out_of_history():
+    """거절 답변이 다음 프롬프트에 들어가면 모델이 거절 문장을 그대로 따라 한다."""
+    chunk = ChunkResult(chunk_id=1, content="pivot 코드", page_num=13, score=1, document_id=1)
+    history = [("pivot 코드 찾아줘", "제공된 문서에서 해당 내용을 찾을 수 없습니다.")]
+    prompt, _ = rs._build_prompt("13페이지에 있는데?", [chunk], history)
+    assert "사용자: pivot 코드 찾아줘" in prompt
+    assert "찾을 수 없습니다" not in prompt.split("[이전 대화]")[-1].split("[질문]")[0]
+
+
 def test_answer_stream_passes_history_to_prompt(monkeypatch):
     seen = {}
     fake = types.ModuleType("core.local_llm")

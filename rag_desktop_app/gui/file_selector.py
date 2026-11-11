@@ -21,24 +21,24 @@ from PySide6.QtCore import Signal, Qt
 # ── 개별 파일 칩 ──────────────────────────────────────────────────────────────
 
 _CHIP_OFF = (
-    "QPushButton { background: #FAF5EC; color: #6B5E55; border: 1px solid #E0D4C2;"
+    "QPushButton { background: #F5F7F9; color: #556170; border: 1px solid #CED6DF;"
     " border-radius: 16px; font-size: 13px; padding: 6px 14px; }"
-    "QPushButton:hover { background: #FFFCF7; border-color: #7A5534; color: #2B231F; }"
+    "QPushButton:hover { background: #FFFFFF; border-color: #2F5D8A; color: #1C2633; }"
 )
 _CHIP_ON = (
-    "QPushButton { background: #FFFCF7; color: #7A5534; border: 1px solid #7A5534;"
+    "QPushButton { background: #FFFFFF; color: #2F5D8A; border: 1px solid #2F5D8A;"
     " border-radius: 16px; font-size: 13px; padding: 6px 14px; font-weight: bold; }"
-    "QPushButton:hover { background: #EFE2CF; }"
+    "QPushButton:hover { background: #E1E7EE; }"
 )
 _ALL_OFF = (
-    "QPushButton { background: transparent; color: #6B5E55; border: 1px solid #E0D4C2;"
+    "QPushButton { background: transparent; color: #556170; border: 1px solid #CED6DF;"
     " border-radius: 16px; font-size: 13px; padding: 6px 16px; }"
-    "QPushButton:hover { background: #FFFCF7; }"
+    "QPushButton:hover { background: #FFFFFF; }"
 )
 _ALL_ON = (
-    "QPushButton { background: #7A5534; color: #FAF5EC; border: 1px solid #7A5534;"
+    "QPushButton { background: #2F5D8A; color: #F5F7F9; border: 1px solid #2F5D8A;"
     " border-radius: 16px; font-size: 13px; padding: 6px 16px; font-weight: bold; }"
-    "QPushButton:hover { background: #6A4A2D; }"
+    "QPushButton:hover { background: #244A6E; }"
 )
 
 
@@ -99,7 +99,7 @@ class FileSelector(QWidget):
         # 구분선
         sep = QFrame()
         sep.setFrameShape(QFrame.VLine)
-        sep.setStyleSheet("background: #E0D4C2; max-width: 1px;")
+        sep.setStyleSheet("background: #CED6DF; max-width: 1px;")
         root.addWidget(sep)
 
         # 스크롤 가능한 칩 영역

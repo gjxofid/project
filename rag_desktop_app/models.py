@@ -118,3 +118,24 @@ class QueryDisambiguationLog(Base):
     candidates_json = Column(Text, nullable=False)   # JSON string list
     chosen_index    = Column(Integer, nullable=True) # NULL = 원본 그대로
     final_query     = Column(Text, nullable=False)
+
+
+class ChatSession(Base):
+    """Q&A 대화 한 개. 목록에서 골라 이어서 묻는다."""
+    __tablename__ = "chat_sessions"
+
+    id         = Column(Integer, primary_key=True, autoincrement=True)
+    title      = Column(String(200), nullable=False)
+    created_at = Column(DateTime, default=func.now())
+
+
+class ChatMessage(Base):
+    """대화 한 줄. role = me | ai. sources 는 '출처 · 파일 p.N' 문구."""
+    __tablename__ = "chat_messages"
+
+    id         = Column(Integer, primary_key=True, autoincrement=True)
+    session_id = Column(Integer, ForeignKey("chat_sessions.id", ondelete="CASCADE"), nullable=False)
+    role       = Column(String(10), nullable=False)
+    text       = Column(Text, nullable=False)
+    sources    = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=func.now())

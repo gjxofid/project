@@ -26,7 +26,8 @@ class SettingsWidget(QWidget):
         scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
 
         inner_widget = QWidget()
-        inner_widget.setStyleSheet("background: transparent;")
+        inner_widget.setObjectName("settings_inner")
+        inner_widget.setStyleSheet("#settings_inner { background: transparent; }")
         root = QVBoxLayout(inner_widget)
         root.setContentsMargins(32, 24, 32, 24)
         root.setSpacing(28)
@@ -37,19 +38,19 @@ class SettingsWidget(QWidget):
         model_layout.setContentsMargins(18, 22, 18, 18)
         model_layout.setSpacing(14)
 
-        model_layout.addWidget(self._label("LLM 모델명"))
+        model_layout.addWidget(self._label("답변 모델"))
         self.llm_model = QLineEdit()
         self.llm_model.setPlaceholderText("Qwen/Qwen2.5-0.5B-Instruct")
         self.llm_model.setFixedHeight(40)
         model_layout.addWidget(self.llm_model)
 
-        model_layout.addWidget(self._label("임베딩 모델명"))
+        model_layout.addWidget(self._label("검색 모델 (문장 임베딩)"))
         self.emb_model = QLineEdit()
         self.emb_model.setPlaceholderText("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
         self.emb_model.setFixedHeight(40)
         model_layout.addWidget(self.emb_model)
 
-        model_layout.addWidget(self._label("LLM 최대 토큰 수"))
+        model_layout.addWidget(self._label("답변 최대 길이 (토큰)"))
         self.max_tokens = QSpinBox()
         self.max_tokens.setRange(64, 2048)
         self.max_tokens.setSingleStep(64)
@@ -64,7 +65,7 @@ class SettingsWidget(QWidget):
         search_layout.setContentsMargins(18, 22, 18, 18)
         search_layout.setSpacing(14)
 
-        search_layout.addWidget(self._label("Top-K 결과 수"))
+        search_layout.addWidget(self._label("답변에 참고할 문서 조각 수"))
         topk_row = QHBoxLayout()
         topk_row.setSpacing(12)
         self.topk_slider = QSlider(Qt.Horizontal)
@@ -72,20 +73,20 @@ class SettingsWidget(QWidget):
         self.topk_slider.setTickInterval(1)
         self.topk_lbl = QLabel("5")
         self.topk_lbl.setFixedWidth(36)
-        self.topk_lbl.setStyleSheet("color: #2B231F; font-size: 14px; font-weight: bold; background: transparent;")
+        self.topk_lbl.setStyleSheet("color: #1C2633; font-size: 14px; font-weight: bold; background: transparent;")
         self.topk_slider.valueChanged.connect(lambda v: self.topk_lbl.setText(str(v)))
         topk_row.addWidget(self.topk_slider)
         topk_row.addWidget(self.topk_lbl)
         search_layout.addLayout(topk_row)
 
-        search_layout.addWidget(self._label("청크 크기 (sub-token, 임베더 한도 이하)"))
+        search_layout.addWidget(self._label("문서 조각 크기 (토큰)"))
         self.chunk_size = QSpinBox()
         self.chunk_size.setRange(32, 128)
         self.chunk_size.setSingleStep(4)
         self.chunk_size.setFixedHeight(40)
         search_layout.addWidget(self.chunk_size)
 
-        search_layout.addWidget(self._label("청크 오버랩 (sub-token)"))
+        search_layout.addWidget(self._label("조각끼리 겹치는 길이 (토큰)"))
         self.chunk_overlap = QSpinBox()
         self.chunk_overlap.setRange(0, 48)
         self.chunk_overlap.setSingleStep(4)
@@ -95,24 +96,24 @@ class SettingsWidget(QWidget):
         root.addWidget(search_group)
 
         # ── 반문 엔진 설정 (PLAN_08) ──
-        disambig_group = QGroupBox("반문 엔진 (Counter-Question)")
+        disambig_group = QGroupBox("되묻기")
         disambig_layout = QVBoxLayout(disambig_group)
         disambig_layout.setContentsMargins(18, 22, 18, 18)
         disambig_layout.setSpacing(14)
 
         self.disambig_enabled = QCheckBox("짧고 모호한 질문에 해석 후보 제안")
         self.disambig_enabled.setStyleSheet(
-            "QCheckBox { color: #2B231F; font-size: 13px; background: transparent; }"
+            "QCheckBox { color: #1C2633; font-size: 13px; background: transparent; }"
         )
         disambig_layout.addWidget(self.disambig_enabled)
 
-        disambig_layout.addWidget(self._label("발동 임계 — sub-token 수 (이 값 이하)"))
+        disambig_layout.addWidget(self._label("질문이 이 토큰 수 이하일 때"))
         self.disambig_max_tokens = QSpinBox()
         self.disambig_max_tokens.setRange(4, 40)
         self.disambig_max_tokens.setFixedHeight(40)
         disambig_layout.addWidget(self.disambig_max_tokens)
 
-        disambig_layout.addWidget(self._label("발동 임계 — 명사 추정치 (이 값 이하)"))
+        disambig_layout.addWidget(self._label("명사가 이 개수 이하일 때"))
         self.disambig_max_nouns = QSpinBox()
         self.disambig_max_nouns.setRange(1, 10)
         self.disambig_max_nouns.setFixedHeight(40)
@@ -152,7 +153,7 @@ class SettingsWidget(QWidget):
         root.addLayout(btn_row)
 
         notice = QLabel("* 모델명 변경은 앱 재시작 후 적용됩니다.")
-        notice.setStyleSheet("color: #7D6F65; font-size: 12px; background: transparent;")
+        notice.setStyleSheet("color: #5F6B79; font-size: 12px; background: transparent;")
         root.addWidget(notice)
 
         scroll.setWidget(inner_widget)
@@ -160,7 +161,7 @@ class SettingsWidget(QWidget):
 
     def _label(self, text: str) -> QLabel:
         lbl = QLabel(text)
-        lbl.setStyleSheet("color: #6B5E55; font-size: 13px; background: transparent;")
+        lbl.setStyleSheet("color: #556170; font-size: 13px; background: transparent;")
         return lbl
 
     def _load(self):
@@ -169,7 +170,7 @@ class SettingsWidget(QWidget):
         self.llm_model.setText(s.get("llm_model_name", ""))
         self.emb_model.setText(s.get("embedding_model_name", ""))
         self.max_tokens.setValue(s.get("llm_max_new_tokens", 512))
-        self.topk_slider.setValue(s.get("rag_top_k", 10))
+        self.topk_slider.setValue(s.get("rag_top_k", 5))
         self.chunk_size.setValue(s.get("chunk_size", 120))
         self.chunk_overlap.setValue(s.get("chunk_overlap", 24))
         self.max_file_mb.setValue(s.get("max_file_size_mb", 50))

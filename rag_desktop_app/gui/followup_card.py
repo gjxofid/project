@@ -10,9 +10,9 @@ from PySide6.QtCore import Qt, QDate
 from models import FollowUpStatus
 from services import followup_service
 
-_OVERDUE = "#B4442E"
-_TODAY   = "#C28A2C"
-_MUTED   = "#6B5E55"
+_OVERDUE = "#B5473C"
+_TODAY   = "#B9771F"
+_MUTED   = "#556170"
 
 
 def _badge(text: str, color: str) -> QLabel:
@@ -52,7 +52,7 @@ class FollowUpCard(QWidget):
         if not fetched:
             empty = QLabel("회신 기다리는 메일이 없어요")
             empty.setStyleSheet(f"color: {_MUTED}; font-size: 12px; background: transparent;")
-            empty.setAlignment(Qt.AlignCenter)
+            empty.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
             self._layout.addWidget(empty)
             return
 
@@ -77,7 +77,7 @@ class FollowUpCard(QWidget):
 
             if fu.status == FollowUpStatus.IN_PROGRESS.value:
                 doing = QLabel("진행 중")
-                doing.setStyleSheet("color: #7A5534; font-size: 11px; font-weight: bold; background: transparent;")
+                doing.setStyleSheet("color: #2F5D8A; font-size: 11px; font-weight: bold; background: transparent;")
                 row.addWidget(doing)
 
             delta = (fu.due_date - today).days

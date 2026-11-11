@@ -18,12 +18,12 @@ from gui.followup_card import FollowUpCard
 from services.document_service import get_all_documents, search_documents_by_name
 
 
-_ACCENT = "#7A5534"
-_MUTED = "#6B5E55"
+_ACCENT = "#2F5D8A"
+_MUTED = "#556170"
 
 _FILE_TILE = {
     # 확장자 → (표시, 배경, 글자)
-    "pdf":  ("PDF", "#F6E3DC", "#8E3A26"),
+    "pdf":  ("PDF", "#F7E1DE", "#8E342B"),
     "docx": ("DOC", "#E2E8F2", "#2D4A7A"),
     "doc":  ("DOC", "#E2E8F2", "#2D4A7A"),
 }
@@ -68,7 +68,7 @@ class StatTile(QWidget):
         super().__init__()
         self.setObjectName("stat_card_dark" if dark else "stat_card")
         self.setAttribute(Qt.WA_StyledBackground, True)
-        self.setFixedHeight(116)
+        self.setFixedHeight(96)
         add_hover_lift(self)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 16)
@@ -123,12 +123,14 @@ class QuickRow(QPushButton):
 
         col = QVBoxLayout()
         col.setSpacing(2)
+        col.addStretch()
         t1 = _transparent(QLabel(title))
         t1.setStyleSheet("font-size: 14px; font-weight: bold;")
         t2 = _transparent(QLabel(sub))
         t2.setStyleSheet(f"font-size: 12px; color: {_MUTED};")
         col.addWidget(t1)
         col.addWidget(t2)
+        col.addStretch()
         row.addLayout(col, stretch=1)
 
         arrow = _transparent(QLabel())
@@ -148,7 +150,7 @@ class DocItemWidget(QWidget):
         layout.setSpacing(12)
 
         ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-        text, bg, fg = _FILE_TILE.get(ext, ("TXT", "#EFE2CF", "#4E3520"))
+        text, bg, fg = _FILE_TILE.get(ext, ("TXT", "#E1E7EE", "#1B3A57"))
         tile = QLabel(text)
         tile.setFixedSize(40, 48)
         tile.setAlignment(Qt.AlignHCenter | Qt.AlignBottom)
@@ -229,9 +231,9 @@ class DashboardWidget(QWidget):
         stats = QGridLayout()
         stats.setSpacing(16)
         self.card_total   = StatTile("전체 문서", dark=True)
-        self.card_indexed = StatTile("검색 준비 완료", dot="#4F7A3A")
-        self.card_pending = StatTile("처리 중",       dot="#C28A2C")
-        self.card_failed  = StatTile("실패",          dot="#B4442E")
+        self.card_indexed = StatTile("검색 준비 완료", dot="#3B7D5E")
+        self.card_pending = StatTile("처리 중",       dot="#B9771F")
+        self.card_failed  = StatTile("실패",          dot="#B5473C")
         for i, tile in enumerate([self.card_total, self.card_indexed, self.card_pending, self.card_failed]):
             stats.addWidget(tile, 0, i)
         layout.addLayout(stats)
@@ -342,10 +344,10 @@ class DashboardWidget(QWidget):
         v.addSpacing(4)
 
         for icon_name, t, sub, sig in [
-            ("upload",    "문서 업로드",    "PDF · DOCX 올리고 검색 준비",      self.go_upload),
-            ("file_plus", "새 파일 만들기", "PDF · Word · PPT · Excel 등 45가지", self.go_new_file),
+            ("upload",    "문서 업로드",    "PDF · DOCX 올리기",      self.go_upload),
+            ("file_plus", "새 파일 만들기", "45가지 형식", self.go_new_file),
             ("sparkle",   "AI 요약",        "긴 문서를 한 장으로",             self.go_summary),
-            ("search",    "검색 & Q&A",     "문서 내용으로 찾기",              self.go_search),
+            ("search",    "검색 & Q&A",     "내용으로 찾기",              self.go_search),
         ]:
             btn = QuickRow(icon_name, t, sub)
             btn.clicked.connect(sig)
@@ -369,7 +371,7 @@ class DashboardWidget(QWidget):
         more.setStyleSheet(
             f"QPushButton {{ background: transparent; border: none; color: {_ACCENT};"
             "font-size: 13px; font-weight: bold; padding: 4px 0; }"
-            "QPushButton:hover { color: #4E3520; }"
+            "QPushButton:hover { color: #1B3A57; }"
         )
         more.clicked.connect(self.go_search)
         header.addWidget(more)

@@ -60,7 +60,7 @@ class SummaryWidget(QWidget):
         self.token_counter = CountUpLabel(self, suffix=" tok", duration_ms=180)
         self.token_counter.setFixedWidth(86)
         self.token_counter.setStyleSheet(
-            "color: #7A5534; font-size: 11px; font-weight: bold; background: transparent;"
+            "color: #2F5D8A; font-size: 11px; font-weight: bold; background: transparent;"
         )
         progress_row.addWidget(self.token_counter)
         layout.addLayout(progress_row)
@@ -72,7 +72,7 @@ class SummaryWidget(QWidget):
         # 구분선
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet("background-color: #E0D4C2; max-height: 1px; border: none;")
+        line.setStyleSheet("background-color: #CED6DF; max-height: 1px; border: none;")
         layout.addWidget(line)
 
         # 요약 결과 영역

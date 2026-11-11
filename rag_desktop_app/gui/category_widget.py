@@ -12,15 +12,15 @@ from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 
 # ── 아이보리 팔레트 ──────────────────────────────────────────────────────────
-_BG       = "#FAF5EC"
-_BG_CARD  = "#FFFCF7"
-_BG_HOVER = "#EFE2CF"
-_ACCENT   = "#7A5534"
-_TEXT1    = "#2B231F"
-_TEXT2    = "#6B5E55"
-_TEXT3    = "#7D6F65"
-_BORDER   = "#E0D4C2"
-_BORDER_S = "#E6DCCD"
+_BG       = "#F5F7F9"
+_BG_CARD  = "#FFFFFF"
+_BG_HOVER = "#E1E7EE"
+_ACCENT   = "#2F5D8A"
+_TEXT1    = "#1C2633"
+_TEXT2    = "#556170"
+_TEXT3    = "#5F6B79"
+_BORDER   = "#CED6DF"
+_BORDER_S = "#DCE2E8"
 
 
 # ── 카테고리 추가/편집 다이얼로그 ─────────────────────────────────────────────
@@ -193,7 +193,7 @@ class CategoryRow(QWidget):
         del_btn = QPushButton("삭제")
         del_btn.setFixedHeight(26)
         del_btn.setStyleSheet(
-            "background-color: #F6E3DC; color: #8E3A26; border: 1px solid #EBC9BD;"
+            "background-color: #F7E1DE; color: #8E342B; border: 1px solid #ECC7C2;"
             "border-radius: 6px; padding: 2px 12px; font-size: 12px;"
         )
         del_btn.setCursor(Qt.PointingHandCursor)
@@ -268,10 +268,10 @@ class _FileRow(QWidget):
 
         # 상태 배지
         badge_cfg = {
-            "READY":      ("완료",    "#E7F0DD", "#3B5E2B"),
-            "PROCESSING": ("처리 중", "#F7EBD3", "#7A4E0E"),
-            "FAILED":     ("실패",    "#F6E3DC", "#8E3A26"),
-            "UPLOADED":   ("대기 중", "#F7EBD3", "#7A4E0E"),
+            "READY":      ("완료",    "#E2F1EA", "#2C5E46"),
+            "PROCESSING": ("처리 중", "#F8EBD8", "#7A4A0E"),
+            "FAILED":     ("실패",    "#F7E1DE", "#8E342B"),
+            "UPLOADED":   ("대기 중", "#F8EBD8", "#7A4A0E"),
         }
         text, bg, fg = badge_cfg.get(doc.status, ("알 수 없음", _BG_CARD, _TEXT3))
         badge = QLabel(text)
@@ -369,7 +369,7 @@ class CategoryFilePanel(QWidget):
         except Exception as e:
             self._count_lbl.setText("오류")
             err_lbl = QLabel(f"파일 목록 로드 실패: {e}")
-            err_lbl.setStyleSheet(f"color: #8E3A26; background: transparent; padding: 20px 0;")
+            err_lbl.setStyleSheet(f"color: #8E342B; background: transparent; padding: 20px 0;")
             err_lbl.setAlignment(Qt.AlignCenter)
             self._files_layout.insertWidget(0, err_lbl)
             return
@@ -454,7 +454,7 @@ class CategoryWidget(QWidget):
         # 투패널 레이아웃 (QSplitter)
         splitter = QSplitter(Qt.Horizontal)
         splitter.setStyleSheet(
-            "QSplitter::handle { background-color: #E6DCCD; width: 1px; }"
+            "QSplitter::handle { background-color: #DCE2E8; width: 1px; }"
         )
         splitter.setHandleWidth(1)
 

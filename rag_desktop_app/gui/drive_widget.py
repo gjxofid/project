@@ -105,7 +105,7 @@ class DriveCard(QWidget):
 
         name_lbl = QLabel(name[:28])
         name_lbl.setStyleSheet(
-            "font-size: 13px; font-weight: bold; color: #2B231F; background: transparent;"
+            "font-size: 13px; font-weight: bold; color: #1C2633; background: transparent;"
         )
         row1.addWidget(name_lbl, stretch=1)
 
@@ -114,7 +114,7 @@ class DriveCard(QWidget):
         if fs:
             fs_badge = QLabel(fs)
             fs_badge.setStyleSheet(
-                "background: #FFFCF7; color: #7A5534; font-size: 9px; font-weight: bold;"
+                "background: #FFFFFF; color: #2F5D8A; font-size: 9px; font-weight: bold;"
                 "border-radius: 4px; padding: 1px 5px;"
             )
             row1.addWidget(fs_badge)
@@ -136,24 +136,24 @@ class DriveCard(QWidget):
         bar.setValue(used_mb)
         bar.setTextVisible(False)
         bar.setStyleSheet(
-            "QProgressBar { background: #E0D4C2; border-radius: 2px; border: none; }"
-            "QProgressBar::chunk { background: #7A5534; border-radius: 2px; }"
+            "QProgressBar { background: #CED6DF; border-radius: 2px; border: none; }"
+            "QProgressBar::chunk { background: #2F5D8A; border-radius: 2px; }"
         )
         row2.addWidget(bar, stretch=1)
 
         size_lbl = QLabel(f"{_fmt_bytes(used)} / {_fmt_bytes(total)}")
-        size_lbl.setStyleSheet("font-size: 10px; color: #7D6F65; background: transparent;")
+        size_lbl.setStyleSheet("font-size: 10px; color: #5F6B79; background: transparent;")
         row2.addWidget(size_lbl)
         layout.addLayout(row2)
 
     def _set_active(self, active: bool):
         self._active = active
-        bg = "#EFE2CF" if active else "#FFFCF7"
-        bd = "#7A5534" if active else "#E0D4C2"
+        bg = "#E1E7EE" if active else "#FFFFFF"
+        bd = "#2F5D8A" if active else "#CED6DF"
         self.setStyleSheet(
             f"DriveCard {{ background: {bg}; border-radius: 10px;"
             f"  border: 1px solid {bd}; }}"
-            f"DriveCard:hover {{ background: #E6DCCD; border-color: #7A5534; }}"
+            f"DriveCard:hover {{ background: #DCE2E8; border-color: #2F5D8A; }}"
         )
 
     def set_active(self, v: bool):
@@ -222,7 +222,7 @@ class FileRow(QWidget):
                 meta_text = ""
 
         meta = QLabel(meta_text)
-        meta.setStyleSheet("font-size: 11px; color: #7D6F65; background: transparent;")
+        meta.setStyleSheet("font-size: 11px; color: #5F6B79; background: transparent;")
         layout.addWidget(meta)
 
         # 선택 체크박스 (지원 파일만)
@@ -230,7 +230,7 @@ class FileRow(QWidget):
             self._check = QLabel("☐")
             self._check.setFixedWidth(20)
             self._check.setAlignment(Qt.AlignCenter)
-            self._check.setStyleSheet("font-size: 16px; color: #7A5534; background: transparent;")
+            self._check.setStyleSheet("font-size: 16px; color: #2F5D8A; background: transparent;")
             layout.addWidget(self._check)
             self._update_check()
         else:
@@ -238,7 +238,7 @@ class FileRow(QWidget):
 
         # 미지원 파일 dim
         if not self._is_dir and not self._supported:
-            self._name_lbl.setStyleSheet("color: #7D6F65; background: transparent;")
+            self._name_lbl.setStyleSheet("color: #5F6B79; background: transparent;")
 
     def _update_check(self):
         if self._check:
@@ -246,17 +246,17 @@ class FileRow(QWidget):
 
     def _update_style(self):
         if self._selected:
-            bg = "#EFE2CF"
-            bd = "#7A5534"
+            bg = "#E1E7EE"
+            bd = "#2F5D8A"
         elif self._is_dir:
-            bg = "#FAF5EC"
-            bd = "#E0D4C2"
+            bg = "#F5F7F9"
+            bd = "#CED6DF"
         else:
-            bg = "#FFFCF7"
-            bd = "#E0D4C2"
+            bg = "#FFFFFF"
+            bd = "#CED6DF"
         self.setStyleSheet(
             f"FileRow {{ background: {bg}; border-radius: 8px; border: 1px solid {bd}; }}"
-            "FileRow:hover { background: #E6DCCD; }"
+            "FileRow:hover { background: #DCE2E8; }"
         )
 
     def mousePressEvent(self, event):
@@ -354,13 +354,13 @@ class DriveWidget(QWidget):
 
         splitter = QSplitter(Qt.Horizontal)
         splitter.setHandleWidth(1)
-        splitter.setStyleSheet("QSplitter::handle { background: #E6DCCD; }")
+        splitter.setStyleSheet("QSplitter::handle { background: #DCE2E8; }")
 
         # ── 왼쪽: 드라이브 목록 ────────────────────────────────
         left = QWidget()
         left.setMinimumWidth(220)
         left.setMaximumWidth(280)
-        left.setStyleSheet("background: #FAF5EC; border-right: 1px solid #E6DCCD;")
+        left.setStyleSheet("background: #F5F7F9; border-right: 1px solid #DCE2E8;")
         lv = QVBoxLayout(left)
         lv.setContentsMargins(0, 0, 0, 0)
         lv.setSpacing(0)
@@ -368,20 +368,20 @@ class DriveWidget(QWidget):
         # 헤더
         lh = QWidget()
         lh.setFixedHeight(52)
-        lh.setStyleSheet("background: #FAF5EC; border-bottom: 1px solid #E6DCCD;")
+        lh.setStyleSheet("background: #F5F7F9; border-bottom: 1px solid #DCE2E8;")
         lhl = QHBoxLayout(lh)
         lhl.setContentsMargins(16, 0, 12, 0)
         drive_title = QLabel("드라이브")
-        drive_title.setStyleSheet("font-size: 13px; font-weight: bold; color: #6B5E55; background: transparent;")
+        drive_title.setStyleSheet("font-size: 13px; font-weight: bold; color: #556170; background: transparent;")
         lhl.addWidget(drive_title, stretch=1)
         self._refresh_btn = QPushButton("↻")
         self._refresh_btn.setFixedSize(28, 28)
         self._refresh_btn.setToolTip("드라이브 목록 새로고침")
         self._refresh_btn.setCursor(Qt.PointingHandCursor)
         self._refresh_btn.setStyleSheet(
-            "QPushButton { background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #FFFFFF; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 6px; font-size: 14px; }"
-            "QPushButton:hover { color: #7A5534; border-color: #7A5534; }"
+            "QPushButton:hover { color: #2F5D8A; border-color: #2F5D8A; }"
         )
         self._refresh_btn.clicked.connect(self._refresh_drives)
         lhl.addWidget(self._refresh_btn)
@@ -425,7 +425,7 @@ class DriveWidget(QWidget):
         # 헤더 (빵 부스러기 + 뒤로가기)
         rh = QWidget()
         rh.setFixedHeight(52)
-        rh.setStyleSheet("background: #FAF5EC; border-bottom: 1px solid #E6DCCD;")
+        rh.setStyleSheet("background: #F5F7F9; border-bottom: 1px solid #DCE2E8;")
         rhl = QHBoxLayout(rh)
         rhl.setContentsMargins(18, 0, 18, 0)
         rhl.setSpacing(10)
@@ -434,21 +434,21 @@ class DriveWidget(QWidget):
         self._back_btn.setFixedHeight(30)
         self._back_btn.setCursor(Qt.PointingHandCursor)
         self._back_btn.setStyleSheet(
-            "QPushButton { background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #FFFFFF; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 6px; padding: 0 12px; font-size: 12px; }"
-            "QPushButton:hover { color: #2B231F; border-color: #7A5534; }"
-            "QPushButton:disabled { color: #A39586; border-color: #E6DCCD; }"
+            "QPushButton:hover { color: #1C2633; border-color: #2F5D8A; }"
+            "QPushButton:disabled { color: #8D98A5; border-color: #DCE2E8; }"
         )
         self._back_btn.clicked.connect(self._go_back)
         rhl.addWidget(self._back_btn)
 
         self._breadcrumb = QLabel("드라이브를 선택하세요")
-        self._breadcrumb.setStyleSheet("color: #6B5E55; font-size: 12px; background: transparent;")
+        self._breadcrumb.setStyleSheet("color: #556170; font-size: 12px; background: transparent;")
         self._breadcrumb.setWordWrap(False)
         rhl.addWidget(self._breadcrumb, stretch=1)
 
         self._sel_lbl = QLabel("")
-        self._sel_lbl.setStyleSheet("color: #7A5534; font-size: 11px; font-weight: bold; background: transparent;")
+        self._sel_lbl.setStyleSheet("color: #2F5D8A; font-size: 11px; font-weight: bold; background: transparent;")
         rhl.addWidget(self._sel_lbl)
         itv.addWidget(rh)
 
@@ -469,7 +469,7 @@ class DriveWidget(QWidget):
         # 가져오기 액션바
         action_bar = QWidget()
         action_bar.setFixedHeight(62)
-        action_bar.setStyleSheet("background: #FAF5EC; border-top: 1px solid #E6DCCD;")
+        action_bar.setStyleSheet("background: #F5F7F9; border-top: 1px solid #DCE2E8;")
         abl = QHBoxLayout(action_bar)
         abl.setContentsMargins(18, 0, 18, 0)
         abl.setSpacing(12)
@@ -478,9 +478,9 @@ class DriveWidget(QWidget):
         self._select_all_btn.setFixedHeight(34)
         self._select_all_btn.setCursor(Qt.PointingHandCursor)
         self._select_all_btn.setStyleSheet(
-            "QPushButton { background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #FFFFFF; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 8px; padding: 0 14px; font-size: 12px; }"
-            "QPushButton:hover { color: #2B231F; }"
+            "QPushButton:hover { color: #1C2633; }"
         )
         self._select_all_btn.clicked.connect(self._select_all)
 
@@ -488,9 +488,9 @@ class DriveWidget(QWidget):
         self._clear_btn.setFixedHeight(34)
         self._clear_btn.setCursor(Qt.PointingHandCursor)
         self._clear_btn.setStyleSheet(
-            "QPushButton { background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #FFFFFF; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 8px; padding: 0 14px; font-size: 12px; }"
-            "QPushButton:hover { color: #2B231F; }"
+            "QPushButton:hover { color: #1C2633; }"
         )
         self._clear_btn.clicked.connect(self._clear_selection)
 
@@ -499,7 +499,7 @@ class DriveWidget(QWidget):
         abl.addStretch()
 
         self._import_status = QLabel("")
-        self._import_status.setStyleSheet("color: #3B5E2B; font-size: 11px; background: transparent;")
+        self._import_status.setStyleSheet("color: #2C5E46; font-size: 11px; background: transparent;")
         abl.addWidget(self._import_status)
 
         self._import_btn = QPushButton("⬇  앱으로 가져오기")
@@ -508,10 +508,10 @@ class DriveWidget(QWidget):
         self._import_btn.setCursor(Qt.PointingHandCursor)
         self._import_btn.setEnabled(False)
         self._import_btn.setStyleSheet(
-            "QPushButton { background: #7A5534; color: #fff; border-radius: 8px;"
+            "QPushButton { background: #2F5D8A; color: #fff; border-radius: 8px;"
             "padding: 0 18px; font-size: 13px; font-weight: bold; }"
-            "QPushButton:hover { background: #6A4A2D; }"
-            "QPushButton:disabled { background: #E0D4C2; color: #7D6F65; }"
+            "QPushButton:hover { background: #244A6E; }"
+            "QPushButton:disabled { background: #CED6DF; color: #5F6B79; }"
         )
         self._import_btn.clicked.connect(self._import_selected)
         abl.addWidget(self._import_btn)
@@ -528,15 +528,15 @@ class DriveWidget(QWidget):
         # 내보내기 헤더
         eh = QWidget()
         eh.setFixedHeight(52)
-        eh.setStyleSheet("background: #FAF5EC; border-bottom: 1px solid #E6DCCD;")
+        eh.setStyleSheet("background: #F5F7F9; border-bottom: 1px solid #DCE2E8;")
         ehl = QHBoxLayout(eh)
         ehl.setContentsMargins(18, 0, 18, 0)
         ehl.setSpacing(10)
         exp_title = QLabel("앱에 등록된 문서를 드라이브로 복사합니다")
-        exp_title.setStyleSheet("color: #6B5E55; font-size: 12px; background: transparent;")
+        exp_title.setStyleSheet("color: #556170; font-size: 12px; background: transparent;")
         ehl.addWidget(exp_title, stretch=1)
         self._exp_sel_lbl = QLabel("")
-        self._exp_sel_lbl.setStyleSheet("color: #7A5534; font-size: 11px; font-weight: bold; background: transparent;")
+        self._exp_sel_lbl.setStyleSheet("color: #2F5D8A; font-size: 11px; font-weight: bold; background: transparent;")
         ehl.addWidget(self._exp_sel_lbl)
         etv.addWidget(eh)
 
@@ -557,7 +557,7 @@ class DriveWidget(QWidget):
         # 내보내기 액션바
         exp_bar = QWidget()
         exp_bar.setFixedHeight(62)
-        exp_bar.setStyleSheet("background: #FAF5EC; border-top: 1px solid #E6DCCD;")
+        exp_bar.setStyleSheet("background: #F5F7F9; border-top: 1px solid #DCE2E8;")
         ebl = QHBoxLayout(exp_bar)
         ebl.setContentsMargins(18, 0, 18, 0)
         ebl.setSpacing(12)
@@ -566,9 +566,9 @@ class DriveWidget(QWidget):
         self._exp_select_all_btn.setFixedHeight(34)
         self._exp_select_all_btn.setCursor(Qt.PointingHandCursor)
         self._exp_select_all_btn.setStyleSheet(
-            "QPushButton { background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #FFFFFF; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 8px; padding: 0 14px; font-size: 12px; }"
-            "QPushButton:hover { color: #2B231F; }"
+            "QPushButton:hover { color: #1C2633; }"
         )
         self._exp_select_all_btn.clicked.connect(self._exp_select_all)
 
@@ -576,9 +576,9 @@ class DriveWidget(QWidget):
         self._exp_clear_btn.setFixedHeight(34)
         self._exp_clear_btn.setCursor(Qt.PointingHandCursor)
         self._exp_clear_btn.setStyleSheet(
-            "QPushButton { background: #FFFCF7; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #FFFFFF; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 8px; padding: 0 14px; font-size: 12px; }"
-            "QPushButton:hover { color: #2B231F; }"
+            "QPushButton:hover { color: #1C2633; }"
         )
         self._exp_clear_btn.clicked.connect(self._exp_clear_selection)
 
@@ -587,7 +587,7 @@ class DriveWidget(QWidget):
         ebl.addStretch()
 
         self._export_status = QLabel("")
-        self._export_status.setStyleSheet("color: #3B5E2B; font-size: 11px; background: transparent;")
+        self._export_status.setStyleSheet("color: #2C5E46; font-size: 11px; background: transparent;")
         ebl.addWidget(self._export_status)
 
         self._export_btn = QPushButton("⬆  드라이브로 내보내기")
@@ -596,10 +596,10 @@ class DriveWidget(QWidget):
         self._export_btn.setCursor(Qt.PointingHandCursor)
         self._export_btn.setEnabled(False)
         self._export_btn.setStyleSheet(
-            "QPushButton { background: #4F7A3A; color: #fff; border-radius: 8px;"
+            "QPushButton { background: #3B7D5E; color: #fff; border-radius: 8px;"
             "padding: 0 18px; font-size: 13px; font-weight: bold; }"
-            "QPushButton:hover { background: #3B5E2B; }"
-            "QPushButton:disabled { background: #E0D4C2; color: #7D6F65; }"
+            "QPushButton:hover { background: #2C5E46; }"
+            "QPushButton:disabled { background: #CED6DF; color: #5F6B79; }"
         )
         self._export_btn.clicked.connect(self._export_selected)
         ebl.addWidget(self._export_btn)
@@ -618,7 +618,7 @@ class DriveWidget(QWidget):
         self._placeholder = QLabel()
         self._placeholder.setAlignment(Qt.AlignCenter)
         self._placeholder.setStyleSheet(
-            "color: #7D6F65; font-size: 14px; background: transparent; padding: 40px;"
+            "color: #5F6B79; font-size: 14px; background: transparent; padding: 40px;"
         )
 
     # ── 드라이브 감지 ─────────────────────────────────────────────
@@ -660,7 +660,7 @@ class DriveWidget(QWidget):
             empty.setAlignment(Qt.AlignCenter)
             empty.setWordWrap(True)
             empty.setStyleSheet(
-                "color: #7D6F65; font-size: 12px; background: transparent; padding: 20px 10px;"
+                "color: #5F6B79; font-size: 12px; background: transparent; padding: 20px 10px;"
             )
             self._drive_layout.insertWidget(0, empty)
             self._show_no_drive()
@@ -761,7 +761,7 @@ class DriveWidget(QWidget):
     def _set_placeholder(self, text: str):
         lbl = QLabel(text)
         lbl.setAlignment(Qt.AlignCenter)
-        lbl.setStyleSheet("color: #7D6F65; font-size: 13px; background: transparent; padding: 40px;")
+        lbl.setStyleSheet("color: #5F6B79; font-size: 13px; background: transparent; padding: 40px;")
         self._file_layout.insertWidget(0, lbl)
 
     # ── 선택 ──────────────────────────────────────────────────────
@@ -912,7 +912,7 @@ class DriveWidget(QWidget):
         if not files:
             lbl = QLabel("등록된 문서가 없습니다")
             lbl.setAlignment(Qt.AlignCenter)
-            lbl.setStyleSheet("color: #7D6F65; font-size: 13px; background: transparent; padding: 40px;")
+            lbl.setStyleSheet("color: #5F6B79; font-size: 13px; background: transparent; padding: 40px;")
             self._exp_layout.insertWidget(0, lbl)
             return
 
@@ -942,7 +942,7 @@ class DriveWidget(QWidget):
         name = self._exp_names.get(str(path), path.name)
         display = (name[:48] + "…") if len(name) > 48 else name
         name_lbl = QLabel(display)
-        name_lbl.setStyleSheet("color: #2B231F; font-size: 13px; background: transparent;")
+        name_lbl.setStyleSheet("color: #1C2633; font-size: 13px; background: transparent;")
         layout.addWidget(name_lbl, stretch=1)
 
         try:
@@ -951,13 +951,13 @@ class DriveWidget(QWidget):
         except OSError:
             meta_text = ""
         meta = QLabel(meta_text)
-        meta.setStyleSheet("font-size: 11px; color: #7D6F65; background: transparent;")
+        meta.setStyleSheet("font-size: 11px; color: #5F6B79; background: transparent;")
         layout.addWidget(meta)
 
         check = QLabel("☑" if selected else "☐")
         check.setFixedWidth(20)
         check.setAlignment(Qt.AlignCenter)
-        check.setStyleSheet("font-size: 16px; color: #7A5534; background: transparent;")
+        check.setStyleSheet("font-size: 16px; color: #2F5D8A; background: transparent;")
         layout.addWidget(check)
         row._check = check
 
@@ -966,15 +966,15 @@ class DriveWidget(QWidget):
             r._check.setText("☑" if r._selected else "☐")
             if r._selected:
                 self._exp_selected.add(str(r._path))
-                r.setStyleSheet("QWidget { background: #EFE2CF; border-radius: 8px; border: 1px solid #7A5534; }")
+                r.setStyleSheet("QWidget { background: #E1E7EE; border-radius: 8px; border: 1px solid #2F5D8A; }")
             else:
                 self._exp_selected.discard(str(r._path))
-                r.setStyleSheet("QWidget { background: #FFFCF7; border-radius: 8px; border: 1px solid #E0D4C2; }")
+                r.setStyleSheet("QWidget { background: #FFFFFF; border-radius: 8px; border: 1px solid #CED6DF; }")
             self._update_exp_sel_label()
 
         row.mousePressEvent = _toggle
-        bg = "#EFE2CF" if selected else "#FFFCF7"
-        bd = "#7A5534" if selected else "#E0D4C2"
+        bg = "#E1E7EE" if selected else "#FFFFFF"
+        bd = "#2F5D8A" if selected else "#CED6DF"
         row.setStyleSheet(f"QWidget {{ background: {bg}; border-radius: 8px; border: 1px solid {bd}; }}")
         return row
 
@@ -988,7 +988,7 @@ class DriveWidget(QWidget):
                 row._selected = True
                 row._check.setText("☑")
                 self._exp_selected.add(str(row._path))
-                row.setStyleSheet("QWidget { background: #EFE2CF; border-radius: 8px; border: 1px solid #7A5534; }")
+                row.setStyleSheet("QWidget { background: #E1E7EE; border-radius: 8px; border: 1px solid #2F5D8A; }")
         self._update_exp_sel_label()
 
     def _exp_clear_selection(self):
@@ -1000,7 +1000,7 @@ class DriveWidget(QWidget):
             if hasattr(row, "_path") and row._selected:
                 row._selected = False
                 row._check.setText("☐")
-                row.setStyleSheet("QWidget { background: #FFFCF7; border-radius: 8px; border: 1px solid #E0D4C2; }")
+                row.setStyleSheet("QWidget { background: #FFFFFF; border-radius: 8px; border: 1px solid #CED6DF; }")
         self._exp_selected.clear()
         self._update_exp_sel_label()
 

@@ -31,8 +31,8 @@ NAV_BOTTOM = [
     ("설정", "settings", "settings"),
 ]
 
-_NAV_COLOR = "#E3D7C6"
-_NAV_COLOR_ACTIVE = "#FFF6EA"
+_NAV_COLOR = "#D5DDE6"
+_NAV_COLOR_ACTIVE = "#F7F9FB"
 _WEEKDAYS = "월화수목금토일"
 
 
@@ -109,10 +109,6 @@ class MainWindow(QMainWindow):
         sb_layout.addLayout(logo_row)
         sb_layout.addSpacing(26)
 
-        main_label = QLabel("메뉴")
-        main_label.setObjectName("section_label")
-        sb_layout.addWidget(main_label)
-        sb_layout.addSpacing(4)
 
         for label, icon_name, key in NAV_ITEMS:
             btn = NavButton(icon_name, label)
@@ -137,7 +133,7 @@ class MainWindow(QMainWindow):
         badge_row.setContentsMargins(12, 10, 12, 10)
         badge_row.setSpacing(10)
         lock = QLabel()
-        lock.setPixmap(icons.pixmap("lock", "#D7E8C8", 16))
+        lock.setPixmap(icons.pixmap("lock", "#CFE8DD", 16))
         badge_row.addWidget(lock)
         badge_row.addWidget(QLabel("100% 오프라인 · 내 컴퓨터에서만"), stretch=1)
         sb_layout.addWidget(badge)
@@ -218,9 +214,10 @@ class MainWindow(QMainWindow):
         pill_row.setContentsMargins(16, 0, 16, 0)
         pill_row.setSpacing(10)
         glass = QLabel()
-        glass.setPixmap(icons.pixmap("search", "#6B5E55", 18))
+        glass.setPixmap(icons.pixmap("search", "#556170", 18))
         pill_row.addWidget(glass)
         self.header_search = QLineEdit()
+        self.header_search.setFocusPolicy(Qt.ClickFocus)  # 시작 시 커서가 검색창에 잡히지 않게
         self.header_search.setPlaceholderText("파일 이름으로 검색")
         self.header_search.setClearButtonEnabled(True)
         self.header_search.textChanged.connect(self._on_header_search)
@@ -237,7 +234,7 @@ class MainWindow(QMainWindow):
 
         self.status_lbl = QLabel("")
         self.status_lbl.setStyleSheet(
-            "color: #6B5E55; font-size: 12px; background: transparent; min-width: 60px;"
+            "color: #556170; font-size: 12px; background: transparent; min-width: 60px;"
         )
         layout.addWidget(self.status_lbl)
 
@@ -264,7 +261,6 @@ class MainWindow(QMainWindow):
         layout.setSpacing(16)
 
         self.upload_widget = UploadWidget()
-        self.upload_widget.setMaximumWidth(560)
         layout.addWidget(self.upload_widget)
 
         title = QLabel("문서 목록")
@@ -296,10 +292,10 @@ class MainWindow(QMainWindow):
 
     PAGE_META = {
         "dashboard": (0, "오늘은 어떤 문서를 살펴볼까요?", ""),
-        "documents": (1, "문서",    "업로드 · 문서 목록 · 카테고리 · USB 드라이브"),
-        "ai":        (2, "AI 도구", "문서 검색 · AI에게 질문 · 문서 요약"),
-        "settings":  (3, "설정",    "모델 및 검색 파라미터를 설정합니다"),
-        "new_file":  (4, "새 파일", "PDF · Word · PowerPoint · Excel 등 새 파일을 만듭니다"),
+        "documents": (1, "문서",    "올린 문서를 분류하고 검색할 수 있게 준비합니다"),
+        "ai":        (2, "AI 도구", "내 문서를 근거로 찾고, 묻고, 요약합니다"),
+        "settings":  (3, "설정",    "AI 답변과 검색 방식을 조정합니다"),
+        "new_file":  (4, "새 파일", "내용을 적으면 PDF · Word · PowerPoint · Excel 파일로 만듭니다"),
     }
 
     def _navigate(self, key: str, tab: QWidget = None):

@@ -36,12 +36,12 @@ class DocViewerDialog(QDialog):
         info_row = QHBoxLayout()
         name_lbl = QLabel(doc_name)
         name_lbl.setStyleSheet(
-            "font-size: 13px; font-weight: bold; color: #2B231F; background: transparent;"
+            "font-size: 13px; font-weight: bold; color: #1C2633; background: transparent;"
         )
         info_row.addWidget(name_lbl, stretch=1)
         self.chunk_info = QLabel("로딩 중…")
         self.chunk_info.setStyleSheet(
-            "font-size: 11px; color: #7A5534; background: transparent;"
+            "font-size: 11px; color: #2F5D8A; background: transparent;"
         )
         info_row.addWidget(self.chunk_info)
         layout.addLayout(info_row)
@@ -49,15 +49,15 @@ class DocViewerDialog(QDialog):
         # 구분선
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet("background: #E0D4C2; max-height: 1px; border: none;")
+        line.setStyleSheet("background: #CED6DF; max-height: 1px; border: none;")
         layout.addWidget(line)
 
         # 텍스트 뷰어
         self.text_area = QTextEdit()
         self.text_area.setReadOnly(True)
         self.text_area.setStyleSheet(
-            "QTextEdit { background: #FAF5EC; color: #2B231F; font-size: 13px;"
-            "  border: 1px solid #FFFCF7; border-radius: 8px; padding: 12px; }"
+            "QTextEdit { background: #F5F7F9; color: #1C2633; font-size: 13px;"
+            "  border: 1px solid #FFFFFF; border-radius: 8px; padding: 12px; }"
         )
         layout.addWidget(self.text_area, stretch=1)
 
@@ -107,10 +107,10 @@ class ResultCard(QWidget):
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
         self.setObjectName("result_card")
         self.setStyleSheet(
-            "QWidget#result_card { background: #FAF5EC; border-radius: 12px;"
-            "  border: 1px solid #E0D4C2; }"
-            "QWidget#result_card:hover { background: #FFFCF7;"
-            "  border-color: #7A5534; }"
+            "QWidget#result_card { background: #F5F7F9; border-radius: 12px;"
+            "  border: 1px solid #CED6DF; }"
+            "QWidget#result_card:hover { background: #FFFFFF;"
+            "  border-color: #2F5D8A; }"
         )
 
         outer = QVBoxLayout(self)
@@ -126,8 +126,8 @@ class ResultCard(QWidget):
         rank_badge.setFixedSize(30, 24)
         rank_badge.setAlignment(Qt.AlignCenter)
         rank_badge.setStyleSheet(
-            "background: #FFFCF7; color: #7A5534; border-radius: 6px;"
-            "font-size: 11px; font-weight: bold; border: 1px solid #E0D4C2;"
+            "background: #FFFFFF; color: #2F5D8A; border-radius: 6px;"
+            "font-size: 11px; font-weight: bold; border: 1px solid #CED6DF;"
         )
         top_row.addWidget(rank_badge)
 
@@ -137,8 +137,8 @@ class ResultCard(QWidget):
         type_badge.setFixedSize(34, 24)
         type_badge.setAlignment(Qt.AlignCenter)
         type_badge.setStyleSheet(
-            "background: #FFFCF7; color: #2D4A7A; border-radius: 5px;"
-            "font-size: 9px; font-weight: bold; border: 1px solid #E0D4C2;"
+            "background: #FFFFFF; color: #2D4A7A; border-radius: 5px;"
+            "font-size: 9px; font-weight: bold; border: 1px solid #CED6DF;"
         )
         top_row.addWidget(type_badge)
 
@@ -149,10 +149,10 @@ class ResultCard(QWidget):
         self.doc_btn.setCursor(QCursor(Qt.PointingHandCursor))
         self.doc_btn.setToolTip(f"클릭하여 문서 내용 보기: {doc_name}")
         self.doc_btn.setStyleSheet(
-            "QPushButton { color: #2B231F; font-size: 12px; font-weight: bold;"
+            "QPushButton { color: #1C2633; font-size: 12px; font-weight: bold;"
             "  background: transparent; border: none; text-align: left;"
             "  text-decoration: underline; padding: 0; }"
-            "QPushButton:hover { color: #7A5534; }"
+            "QPushButton:hover { color: #2F5D8A; }"
         )
         self.doc_btn.clicked.connect(lambda: self.open_doc.emit(self._doc_id, self._doc_name))
         top_row.addWidget(self.doc_btn, stretch=1)
@@ -161,7 +161,7 @@ class ResultCard(QWidget):
         if chunk.page_num:
             page_lbl = QLabel(f"p.{chunk.page_num}")
             page_lbl.setStyleSheet(
-                "color: #7D6F65; font-size: 11px; background: transparent;"
+                "color: #5F6B79; font-size: 11px; background: transparent;"
             )
             top_row.addWidget(page_lbl)
 
@@ -175,7 +175,7 @@ class ResultCard(QWidget):
         content_lbl = QLabel(preview)
         content_lbl.setWordWrap(True)
         content_lbl.setStyleSheet(
-            "color: #5C4F46; font-size: 12px; line-height: 1.5; background: transparent;"
+            "color: #48525F; font-size: 12px; line-height: 1.5; background: transparent;"
         )
         outer.addWidget(content_lbl)
 
@@ -197,14 +197,8 @@ class SearchWidget(QWidget):
         layout.setSpacing(18)
 
         # ── 헤더 ──
-        title = QLabel("문서 검색")
-        title.setStyleSheet(
-            "font-size: 18px; font-weight: bold; color: #2B231F; background: transparent;"
-        )
-        layout.addWidget(title)
-
-        hint = QLabel("질문이나 키워드를 입력하면 관련 문서 내용을 찾아드립니다 (BM25 + FAISS 하이브리드)")
-        hint.setStyleSheet("color: #7D6F65; font-size: 13px; background: transparent;")
+        hint = QLabel("질문이나 키워드를 입력하면 관련 문서 내용을 찾아드립니다")
+        hint.setStyleSheet("color: #5F6B79; font-size: 13px; background: transparent;")
         layout.addWidget(hint)
 
         # ── 파일 선택기 ──
@@ -216,8 +210,8 @@ class SearchWidget(QWidget):
         file_sel_inner.setContentsMargins(18, 14, 18, 14)
         file_sel_inner.setSpacing(10)
 
-        filter_label = QLabel("🔍 검색 범위")
-        filter_label.setStyleSheet("color: #7A5534; font-size: 13px; font-weight: bold; background: transparent;")
+        filter_label = QLabel("검색 범위")
+        filter_label.setStyleSheet("color: #2F5D8A; font-size: 13px; font-weight: bold; background: transparent;")
         file_sel_inner.addWidget(filter_label)
 
         self._file_selector = FileSelector(dark=False)
@@ -229,7 +223,7 @@ class SearchWidget(QWidget):
         # 구분선
         line = QFrame()
         line.setFrameShape(QFrame.HLine)
-        line.setStyleSheet("background: #E0D4C2; max-height: 1px; border: none;")
+        line.setStyleSheet("background: #CED6DF; max-height: 1px; border: none;")
         layout.addWidget(line)
 
         # ── 검색 입력창 ──
@@ -240,9 +234,9 @@ class SearchWidget(QWidget):
         self.query_input.setPlaceholderText("검색어를 입력하세요 (예: 계약 해지 조건)")
         self.query_input.setFixedHeight(48)
         self.query_input.setStyleSheet(
-            "QLineEdit { background: #FAF5EC; border: 1px solid #E0D4C2; border-radius: 12px;"
-            "  padding: 0 16px; color: #2B231F; font-size: 14px; }"
-            "QLineEdit:focus { border-color: #7A5534; background: #FAF5EC; }"
+            "QLineEdit { background: #F5F7F9; border: 1px solid #CED6DF; border-radius: 12px;"
+            "  padding: 0 16px; color: #1C2633; font-size: 14px; }"
+            "QLineEdit:focus { border-color: #2F5D8A; background: #F5F7F9; }"
         )
         self.query_input.returnPressed.connect(self._do_search)
         input_row.addWidget(self.query_input, stretch=1)
@@ -251,10 +245,10 @@ class SearchWidget(QWidget):
         self.search_btn.setFixedSize(96, 48)
         self.search_btn.setCursor(Qt.PointingHandCursor)
         self.search_btn.setStyleSheet(
-            "QPushButton { background: #7A5534; color: #FAF5EC; border-radius: 12px;"
+            "QPushButton { background: #2F5D8A; color: #F5F7F9; border-radius: 12px;"
             "  font-size: 14px; font-weight: bold; border: none; }"
-            "QPushButton:hover { background: #6A4A2D; }"
-            "QPushButton:disabled { background: #E0D4C2; color: #7D6F65; }"
+            "QPushButton:hover { background: #244A6E; }"
+            "QPushButton:disabled { background: #CED6DF; color: #5F6B79; }"
         )
         self.search_btn.clicked.connect(self._do_search)
         input_row.addWidget(self.search_btn)
@@ -263,7 +257,7 @@ class SearchWidget(QWidget):
         # ── 상태 메시지 + 인라인 쉬머 라인 ──
         self.status_lbl = QLabel("")
         self.status_lbl.setStyleSheet(
-            "color: #7D6F65; font-size: 12px; background: transparent;"
+            "color: #5F6B79; font-size: 12px; background: transparent;"
         )
         layout.addWidget(self.status_lbl)
 

@@ -7,7 +7,7 @@ from PySide6.QtCore import QEasingCurve, QEvent, QObject, QVariantAnimation
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QGraphicsDropShadowEffect, QWidget
 
-_SHADOW_RGB = (70, 45, 25)   # 웜 스튜디오 갈색 그림자
+_SHADOW_RGB = (28, 38, 51)   # 서류함 남색 그림자
 
 
 class _HoverLift(QObject):

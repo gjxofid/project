@@ -8,27 +8,30 @@ from typing import List, Optional
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import (
-    QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton, QScrollArea,
-    QVBoxLayout, QWidget,
+    QDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
+    QMessageBox, QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from gui.candidate_dialog import CandidateDialog
 from gui.file_selector import FileSelector
 from gui.workers import DisambiguateWorker, RAGWorker
+from services import chat_service
+from services.rag_service import is_refusal
 
 _BUBBLE_RATIO = 0.74            # 말풍선 최대 너비 = 대화창 너비의 74%
+_NO_SOURCE_NOTE = "참고한 문서가 없어요 — 질의 범위나 질문을 바꿔 보세요"
 
 _STYLE = {
-    "me":  "background: #7A5534; color: #FFFFFF; border-radius: 16px; border-bottom-right-radius: 4px;",
-    "ai":  "background: #FFFCF7; color: #2B231F; border: 1px solid #E6DCCD;"
+    "me":  "background: #2F5D8A; color: #FFFFFF; border-radius: 16px; border-bottom-right-radius: 4px;",
+    "ai":  "background: #FFFFFF; color: #1C2633; border: 1px solid #DCE2E8;"
            "border-radius: 16px; border-bottom-left-radius: 4px;",
-    "err": "background: #F6E3DC; color: #8E3A26; border: 1px solid #EBC9BD;"
+    "err": "background: #F7E1DE; color: #8E342B; border: 1px solid #ECC7C2;"
            "border-radius: 16px; border-bottom-left-radius: 4px;",
 }
 
 
-_TEXT = {"me": "#FFFFFF", "ai": "#2B231F", "err": "#8E3A26"}
-_MUTED = "#7D6F65"
+_TEXT = {"me": "#FFFFFF", "ai": "#1C2633", "err": "#8E342B"}
+_MUTED = "#5F6B79"
 
 
 def _text_width(label: QLabel, px: int) -> int:
@@ -80,6 +83,7 @@ class QAWidget(QWidget):
         self._ai_text = ""
         self._history: List[tuple] = []            # 이어서 묻기용 [(질문, 답변)] — 새 대화에서 비움
         self._current_question = ""
+        self._session_id: Optional[int] = None      # 지금 이어 쓰는 저장된 대화 (None = 아직 없음)
         self._setup_ui()
 
     # ── 화면 ────────────────────────────────────────────────────────────────
@@ -94,17 +98,26 @@ class QAWidget(QWidget):
         title.setObjectName("section_title")
         header.addWidget(title)
         header.addStretch()
+        self.history_btn = QPushButton("이전 대화 ▾")
+        self.history_btn.setFixedHeight(30)
+        self.history_btn.setCursor(Qt.PointingHandCursor)
+        self.history_btn.setStyleSheet(
+            "QPushButton { background: #F5F7F9; color: #556170; border: 1px solid #CED6DF;"
+            "border-radius: 15px; font-size: 12px; padding: 0px 14px; }"
+            "QPushButton:hover { background: #E1E7EE; }")
+        self.history_btn.clicked.connect(self._toggle_history)
+        header.addWidget(self.history_btn)
         self.new_chat_btn = QPushButton("＋  새 대화")
         self.new_chat_btn.setFixedHeight(30)
         self.new_chat_btn.setToolTip("지금 대화를 지우고 새 주제로 시작합니다 (⌘N)")
         self.new_chat_btn.setCursor(Qt.PointingHandCursor)
         self.new_chat_btn.setShortcut("Ctrl+N")
         self.new_chat_btn.setStyleSheet(
-            "QPushButton { background: #FAF5EC; color: #6B5E55; border: 1px solid #E0D4C2;"
+            "QPushButton { background: #F5F7F9; color: #556170; border: 1px solid #CED6DF;"
             "border-radius: 15px; font-size: 12px; padding: 0px 14px; }"
-            "QPushButton:hover { background: #EFE2CF; }"
-            "QPushButton:focus { border: 2px solid #7A5534; }"
-            "QPushButton:disabled { color: #B5A99E; background: transparent; }"
+            "QPushButton:hover { background: #E1E7EE; }"
+            "QPushButton:focus { border: 2px solid #2F5D8A; }"
+            "QPushButton:disabled { color: #A3ADB8; background: transparent; }"
         )
         self.new_chat_btn.clicked.connect(self.new_conversation)
         self.new_chat_btn.setEnabled(False)
@@ -119,7 +132,7 @@ class QAWidget(QWidget):
         file_sel_inner.setContentsMargins(12, 8, 12, 8)
         file_sel_inner.setSpacing(4)
         self._scope_lbl = QLabel("📂 질의 범위 — 파일을 고르면 그 파일 안에서만 답해요 (안 고르면 전체 문서)")
-        self._scope_lbl.setStyleSheet("color: #7D6F65; font-size: 11px; background: transparent;")
+        self._scope_lbl.setStyleSheet("color: #5F6B79; font-size: 11px; background: transparent;")
         file_sel_inner.addWidget(self._scope_lbl)
         self._file_selector = FileSelector(dark=True)
         self._file_selector.selection_changed.connect(self._on_file_selection_changed)
@@ -136,7 +149,22 @@ class QAWidget(QWidget):
         # 새 메시지·글자가 늘면 맨 아래로
         self._scroll.verticalScrollBar().rangeChanged.connect(
             lambda _lo, hi: self._scroll.verticalScrollBar().setValue(hi))
+
+        # 이전 대화 목록 — '이전 대화' 버튼을 누르면 아래로 펼쳐진다. 클릭하면 그 대화를 이어서 묻는다
+        self._session_box = QScrollArea()
+        self._session_box.setWidgetResizable(True)
+        self._session_box.setFrameShape(QFrame.NoFrame)
+        self._session_box.setStyleSheet("QScrollArea { background: #FFFFFF; border: 1px solid #DCE2E8; border-radius: 12px; }")
+        self._session_rows = QWidget()
+        self._session_rows.setStyleSheet("background: transparent;")
+        self._session_rows_lay = QVBoxLayout(self._session_rows)
+        self._session_rows_lay.setContentsMargins(8, 8, 8, 8)
+        self._session_rows_lay.setSpacing(4)
+        self._session_box.setWidget(self._session_rows)
+        self._session_box.hide()
+        layout.addWidget(self._session_box)
         layout.addWidget(self._scroll, stretch=1)
+        self._refresh_session_list()
 
         # 입력창
         input_row = QHBoxLayout()
@@ -164,7 +192,7 @@ class QAWidget(QWidget):
         self._chat.setSpacing(10)
         self._empty = QLabel("내 문서에 대해 무엇이든 물어보세요.\n예) “운영체제 교착 상태 조건이 뭐였지?”")
         self._empty.setAlignment(Qt.AlignCenter)
-        self._empty.setStyleSheet("color: #7D6F65; font-size: 13px; background: transparent; padding: 40px 0;")
+        self._empty.setStyleSheet("color: #5F6B79; font-size: 13px; background: transparent; padding: 40px 0;")
         self._chat.addWidget(self._empty)
         self._chat.addStretch()
         self._scroll.setWidget(chat)
@@ -175,10 +203,101 @@ class QAWidget(QWidget):
         if self._worker is not None and self._worker.isRunning():
             return
         self._history = []
+        self._session_id = None
         self._ai_bubble = None
         self._make_chat()
         self._update_placeholder()
         self.new_chat_btn.setEnabled(False)
+        self._refresh_session_list()
+        self.question_input.setFocus()
+
+    def _toggle_history(self):
+        self._set_history_open(self._session_box.isHidden())
+
+    def _set_history_open(self, opened: bool):
+        if opened:
+            self._refresh_session_list()
+        self._session_box.setVisible(opened)
+        self.history_btn.setText("이전 대화 ▴" if opened else "이전 대화 ▾")
+
+    def _refresh_session_list(self):
+        while self._session_rows_lay.count():
+            item = self._session_rows_lay.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        sessions = chat_service.list_sessions()
+        for s in sessions:
+            self._session_rows_lay.addWidget(self._session_row(s["id"], s["title"], s["id"] == self._session_id))
+        self._session_rows_lay.addStretch()
+        # 목록 높이는 줄 수에 맞추고, 최대 240px까지만 — 넘치면 목록 안에서 스크롤
+        self._session_box.setFixedHeight(min(240, max(1, len(sessions)) * 44 + 18))
+
+    def _session_row(self, session_id: int, title: str, active: bool) -> QWidget:
+        """목록 한 줄 — 제목 버튼(누르면 대화 열기)과 × 삭제 버튼. 시간은 보이지 않는다."""
+        row = QWidget()
+        row.setFixedHeight(40)
+        lay = QHBoxLayout(row)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        open_btn = QPushButton(title)
+        open_btn.setToolTip(title)
+        open_btn.setCursor(Qt.PointingHandCursor)
+        open_btn.setFixedHeight(36)
+        open_btn.setStyleSheet(
+            "QPushButton { background: " + ("#F5E2C8" if active else "transparent") + "; color: #1C2633;"
+            "border: none; border-radius: 8px; text-align: left; padding: 0px 10px; font-size: 13px; }"
+            "QPushButton:hover { background: #F5E2C8; }")
+        open_btn.clicked.connect(lambda _=False, sid=session_id: self._on_session_clicked(sid))
+        del_btn = QPushButton("×")
+        del_btn.setFixedSize(28, 28)
+        del_btn.setCursor(Qt.PointingHandCursor)
+        del_btn.setToolTip("이 대화 삭제")
+        del_btn.setStyleSheet(
+            "QPushButton { background: transparent; color: #5F6B79; border: 1px solid #CED6DF;"
+            "border-radius: 14px; font-size: 14px; }"
+            "QPushButton:hover { color: #8E342B; border: 1px solid #8E342B; }")
+        del_btn.clicked.connect(lambda _=False, sid=session_id: self._delete_session(sid))
+        lay.addWidget(open_btn, stretch=1)
+        lay.addWidget(del_btn)
+        return row
+
+    def _delete_session(self, session_id: int):
+        if self._worker is not None and self._worker.isRunning():
+            return
+        ans = QMessageBox.question(self, "대화 삭제", "이 대화를 삭제할까요? 되돌릴 수 없어요.")
+        if ans != QMessageBox.Yes:
+            return
+        chat_service.delete_session(session_id)
+        if session_id == self._session_id:
+            self.new_conversation()
+        else:
+            self._refresh_session_list()
+
+    def _on_session_clicked(self, session_id: int):
+        if self._worker is not None and self._worker.isRunning():
+            return
+        if self._disambiguator is not None and self._disambiguator.isRunning():
+            return
+        self._set_history_open(False)
+        self._open_session(session_id)
+
+    def _open_session(self, session_id: int):
+        """저장된 대화를 대화창에 다시 그리고, 그 맥락으로 이어서 묻게 한다."""
+        messages = chat_service.get_messages(session_id)
+        self._make_chat()
+        self._ai_bubble = None
+        for m in messages:
+            if m["role"] == "me":
+                self._add_bubble(m["text"], "me")
+            else:
+                self._add_bubble(m["text"], "ai").label.setTextFormat(Qt.MarkdownText)
+                if m["sources"]:
+                    self._add_note(m["sources"])
+        self._session_id = session_id
+        self._history = chat_service.history_pairs(messages)
+        self._update_placeholder()
+        self.new_chat_btn.setEnabled(bool(messages))
+        self._refresh_session_list()
         self.question_input.setFocus()
 
     def _update_placeholder(self):
@@ -218,7 +337,7 @@ class QAWidget(QWidget):
         lbl.setWordWrap(True)
         lbl.setMaximumWidth(self._bubble_width())
         lbl.setMinimumWidth(min(_text_width(lbl, 11) + 12, self._bubble_width()))
-        lbl.setStyleSheet("color: #7D6F65; font-size: 11px; background: transparent; padding: 0 6px;")
+        lbl.setStyleSheet("color: #5F6B79; font-size: 11px; background: transparent; padding: 0 6px;")
         self._add_row(lbl, align_right)
 
     def resizeEvent(self, event):
@@ -266,13 +385,18 @@ class QAWidget(QWidget):
 
         self.question_input.clear()
         self._add_bubble(question, "me")
+        first_turn = self._session_id is None
+        if first_turn:
+            self._session_id = chat_service.start_session(question)
+        chat_service.add_message(self._session_id, "me", question)
+        self._refresh_session_list()
         self._set_busy(True)
 
-        # PLAN_08 — 반문 엔진 발동 조건 확인. 대화가 이어지는 중엔 끔 —
-        # 후속 질문은 대부분 짧아(“그럼 예방은?”) 팝업이 대화를 끊고, 맥락은 이전 대화가 준다
+        # PLAN_08 — 반문 엔진 발동 조건 확인. 대화의 첫 질문에만 — 이어지는 질문은 짧아(“그럼 예방은?”)
+        # 팝업이 대화를 끊는다. 거절 답변은 맥락에서 빠지므로 _history 로는 판단하지 않는다
         try:
             from core.disambiguator import should_offer
-            offer = not self._history and should_offer(question)
+            offer = first_turn and should_offer(question)
         except Exception:
             offer = False
         if not offer:
@@ -344,13 +468,14 @@ class QAWidget(QWidget):
             self._ai_bubble.label.setTextFormat(Qt.MarkdownText)
             self._ai_bubble.label.setText(answer_schema.answer)
             self._ai_bubble.refit(self._bubble_width())
-        sources = self._sources_text(answer_schema.sources)
-        if sources:
-            self._add_note(sources)
-            # 근거가 있는 답만 다음 질문의 맥락으로 (오류·근거 없음은 맥락을 흐린다)
+        sources = self._sources_text(answer_schema.sources) or _NO_SOURCE_NOTE
+        self._add_note(sources)
+        if self._session_id is not None:
+            chat_service.add_message(self._session_id, "ai", answer_schema.answer, sources)
+        # 근거가 있고 거절이 아닌 답만 다음 질문의 맥락으로 (오류·거절은 맥락을 흐린다)
+        if answer_schema.sources and not is_refusal(answer_schema.answer):
             self._history = (self._history + [(self._current_question, answer_schema.answer)])[-4:]
-        else:
-            self._add_note("참고한 문서가 없어요 — 질의 범위나 질문을 바꿔 보세요")
+        self._refresh_session_list()
         self._ai_bubble = None
         self._worker = None
         self._set_busy(False)

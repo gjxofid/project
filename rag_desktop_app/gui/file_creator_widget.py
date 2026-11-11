@@ -97,7 +97,7 @@ class FileCreatorWidget(QWidget):
         self.name_edit = QLineEdit()
         self.name_edit.setPlaceholderText("새 파일")
         self.ext_lbl = QLabel(".pdf")
-        self.ext_lbl.setStyleSheet("color: #6B5E55; font-size: 13px; background: transparent;")
+        self.ext_lbl.setStyleSheet("color: #556170; font-size: 13px; background: transparent;")
         name_row.addWidget(self.name_edit, stretch=1)
         name_row.addWidget(self.ext_lbl)
         form.addLayout(name_row)
@@ -118,8 +118,8 @@ class FileCreatorWidget(QWidget):
         self.body_edit = QPlainTextEdit()
         self.body_edit.setMinimumHeight(220)
         self.body_edit.setStyleSheet(
-            "QPlainTextEdit { background: #FAF5EC; border: 1px solid #E0D4C2; border-radius: 8px;"
-            "padding: 10px; color: #2B231F; }"
+            "QPlainTextEdit { background: #F5F7F9; border: 1px solid #CED6DF; border-radius: 8px;"
+            "padding: 10px; color: #1C2633; }"
         )
         form.addWidget(self.body_edit)
 
@@ -154,7 +154,7 @@ class FileCreatorWidget(QWidget):
         self.result_lbl = QLabel("")
         self.result_lbl.setWordWrap(True)
         self.result_lbl.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.result_lbl.setStyleSheet("color: #3B5E2B; font-size: 12px; background: transparent;")
+        self.result_lbl.setStyleSheet("color: #2C5E46; font-size: 12px; background: transparent;")
         open_btn = QPushButton("열기")
         open_btn.setObjectName("action_btn")
         open_btn.setCursor(Qt.PointingHandCursor)
@@ -179,7 +179,7 @@ class FileCreatorWidget(QWidget):
     @staticmethod
     def _label(text: str) -> QLabel:
         lbl = QLabel(text)
-        lbl.setStyleSheet("color: #6B5E55; font-size: 12px; font-weight: bold; background: transparent;")
+        lbl.setStyleSheet("color: #556170; font-size: 12px; font-weight: bold; background: transparent;")
         return lbl
 
     # ── 동작 ────────────────────────────────────────────────────────────────
